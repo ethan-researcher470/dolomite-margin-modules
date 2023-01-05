@@ -15,7 +15,21 @@
 pragma solidity ^0.8.9;
 
 
+/**
+ * @dev Interface of the GMX Reward Router V2 contract, taken from:
+ *      https://arbiscan.io/address/0xB95DB5B167D75e6d04227CfFFA61069348d271F5#code
+ */
 interface IGLPRewardRouterV2 {
+
+    function handleRewards(
+        bool _shouldClaimGmx,
+        bool _shouldStakeGmx,
+        bool _shouldClaimEsGmx,
+        bool _shouldStakeEsGmx,
+        bool _shouldStakeMultiplierPoints,
+        bool _shouldClaimWeth,
+        bool _shouldConvertWethToEth
+    ) external;
 
     function unstakeAndRedeemGlp(
         address _tokenOut,
