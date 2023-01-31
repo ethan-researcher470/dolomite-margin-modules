@@ -21,16 +21,6 @@ pragma solidity ^0.8.9;
  */
 interface IGLPRewardRouterV2 {
 
-    function handleRewards(
-        bool _shouldClaimGmx,
-        bool _shouldStakeGmx,
-        bool _shouldClaimEsGmx,
-        bool _shouldStakeEsGmx,
-        bool _shouldStakeMultiplierPoints,
-        bool _shouldClaimWeth,
-        bool _shouldConvertWethToEth
-    ) external;
-
     function mintAndStakeGlp(
         address _token,
         uint256 _amount,
@@ -44,12 +34,4 @@ interface IGLPRewardRouterV2 {
         uint256 _minAmountOut,
         address _receiver
     ) external returns (uint256);
-
-    function stakeGmx(uint256 _amount) external;
-
-    function unstakeGmx(uint256 _amount) external;
-
-    function stakeEsGmx(uint256 _amount) external;
-
-    function unstakeEsGmx(uint256 _amount) external;
 }
