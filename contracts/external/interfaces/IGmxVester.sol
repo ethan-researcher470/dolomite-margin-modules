@@ -14,8 +14,10 @@
 
 pragma solidity ^0.8.9;
 
+import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-interface IGmxVester {
+
+interface IGmxVester is IERC20 {
 
     /**
      * @notice          Deposits esGMX for vesting into GMX.  msg.sender will also need to pay sGLP tokens.
