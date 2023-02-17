@@ -14,6 +14,8 @@
 
 pragma solidity ^0.8.9;
 
+import { IGmxVaultPriceFeed } from "./IGmxVaultPriceFeed.sol";
+
 
 interface IGmxVault {
 
@@ -30,4 +32,10 @@ interface IGmxVault {
     function taxBasisPoints() external view returns (uint256);
 
     function mintBurnFeeBasisPoints() external view returns (uint256);
+
+    function adjustForDecimals(uint256 _amount, address _tokenDiv, address _tokenMul) external view returns (uint256);
+
+    function usdg() external view returns (address);
+
+    function getMinPrice(address _token) external view returns (uint256);
 }
