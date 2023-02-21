@@ -1,8 +1,6 @@
-import { ActionType, AmountDenomination, AmountReference } from '@dolomite-margin/dist/src';
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers';
 import { expect } from 'chai';
 import { BigNumber, ethers } from 'ethers';
-import { defaultAbiCoder } from 'ethers/lib/utils';
 import {
   GLPPriceOracleV1,
   GLPPriceOracleV1__factory,
@@ -87,8 +85,8 @@ describe('GLPUnwrapperProxyV1', () => {
     await setupTestMarket(core, factory, true, priceOracle);
     await core.dolomiteMargin.ownerSetPriceOracle(underlyingMarketId, priceOracle.address);
 
-    unwrapper = await createGlpUnwrapperProxy(factory, gmxRegistry);
-    wrapper = await createGlpWrapperProxy(factory, gmxRegistry);
+    unwrapper = await createGlpUnwrapperProxy(core, factory, gmxRegistry);
+    wrapper = await createGlpWrapperProxy(core, factory, gmxRegistry);
     await factory.initialize([unwrapper.address, wrapper.address]);
     await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(factory.address, true);
 
@@ -119,7 +117,7 @@ describe('GLPUnwrapperProxyV1', () => {
     snapshotId = await revertToSnapshotAndCapture(snapshotId);
   });
 
-  describe('Call and Exchange for non-liquidation sale', () => {
+  describe('Actions.Call and Actions.Sell for non-liquidation', () => {
     it('should work when called with the normal conditions', async () => {
       const solidAccountId = 0;
       const liquidAccountId = 0;
@@ -157,70 +155,6 @@ describe('GLPUnwrapperProxyV1', () => {
     });
   });
 
-  describe('#callFunction', () => {
-    it('should fail if not called by DolomiteMargin', async () => {
-      await expectThrow(
-        unwrapper.connect(core.hhUser1).callFunction(
-          core.hhUser1.address,
-          defaultAccount,
-          defaultAbiCoder.encode(['uint256'], [amountWei]),
-        ),
-        `OnlyDolomiteMargin: Only Dolomite can call function <${core.hhUser1.address.toLowerCase()}>`,
-      );
-    });
-
-    it('should fail if sender param is not a global operator', async () => {
-      const dolomiteMarginCaller = await impersonate(core.dolomiteMargin.address, true);
-      await expectThrow(
-        unwrapper.connect(dolomiteMarginCaller).callFunction(
-          core.hhUser1.address,
-          defaultAccount,
-          defaultAbiCoder.encode(['uint256'], [amountWei]),
-        ),
-        `OnlyDolomiteMargin: Caller is not a global operator <${core.hhUser1.address.toLowerCase()}>`,
-      );
-    });
-
-    it('should fail if account.owner param is not a vault', async () => {
-      const dolomiteMarginCaller = await impersonate(core.dolomiteMargin.address, true);
-      await core.dolomiteMargin.ownerSetGlobalOperator(core.hhUser5.address, true);
-      await expectThrow(
-        unwrapper.connect(dolomiteMarginCaller).callFunction(
-          core.hhUser5.address,
-          { owner: core.hhUser1.address, number: defaultAccountNumber },
-          defaultAbiCoder.encode(['uint256'], [amountWei]),
-        ),
-        `GLPUnwrapperProxyV1: Account owner is not a vault <${core.hhUser1.address.toLowerCase()}>`,
-      );
-    });
-
-    it('should fail if transferAmount param is 0', async () => {
-      const dolomiteMarginCaller = await impersonate(core.dolomiteMargin.address, true);
-      await core.dolomiteMargin.ownerSetGlobalOperator(core.hhUser5.address, true);
-      await expectThrow(
-        unwrapper.connect(dolomiteMarginCaller).callFunction(
-          core.hhUser5.address,
-          { owner: vault.address, number: defaultAccountNumber },
-          defaultAbiCoder.encode(['uint256'], [ZERO_BI]),
-        ),
-        'GLPUnwrapperProxyV1: Invalid transfer amount',
-      );
-    });
-
-    it('should fail if vault underlying balance is less than the transfer amount (ISF)', async () => {
-      const dolomiteMarginCaller = await impersonate(core.dolomiteMargin.address, true);
-      await core.dolomiteMargin.ownerSetGlobalOperator(core.hhUser5.address, true);
-      await expectThrow(
-        unwrapper.connect(dolomiteMarginCaller).callFunction(
-          core.hhUser5.address,
-          { owner: vault.address, number: defaultAccountNumber },
-          defaultAbiCoder.encode(['uint256'], [amountWei.mul(111)]),
-        ),
-        `GLPUnwrapperProxyV1: Insufficient balance <${amountWei.toString()}, ${amountWei.mul(111).toString()}>`,
-      );
-    });
-  });
-
   describe('#exchange', () => {
     it('should fail if not called by DolomiteMargin', async () => {
       await expectThrow(
@@ -247,12 +181,13 @@ describe('GLPUnwrapperProxyV1', () => {
           amountWei,
           BYTES_EMPTY,
         ),
-        `GLPUnwrapperProxyV1: Taker token must be dfsGLP <${core.weth.address.toLowerCase()}>`,
+        `WrappedTokenUserVaultUnwrapper: Invalid taker token <${core.weth.address.toLowerCase()}>`,
       );
     });
 
     it('should fail if maker token is incorrect', async () => {
       const dolomiteMarginImpersonator = await impersonate(core.dolomiteMargin.address, true);
+      await core.gmxEcosystem.sGlp.connect(core.hhUser1).transfer(unwrapper.address, amountWei);
       await expectThrow(
         unwrapper.connect(dolomiteMarginImpersonator).exchange(
           core.hhUser1.address,
@@ -260,9 +195,9 @@ describe('GLPUnwrapperProxyV1', () => {
           core.weth.address,
           factory.address,
           amountWei,
-          BYTES_EMPTY,
+          abiCoder.encode(['uint256'], [otherAmountWei]),
         ),
-        `GLPUnwrapperProxyV1: Maker token must be USDC <${core.weth.address.toLowerCase()}>`,
+        `GLPUnwrapperProxyV1: Invalid maker token <${core.weth.address.toLowerCase()}>`,
       );
     });
   });
@@ -276,82 +211,6 @@ describe('GLPUnwrapperProxyV1', () => {
   describe('#outputMarketId', () => {
     it('should work', async () => {
       expect(await unwrapper.outputMarketId()).to.eq(core.marketIds.usdc);
-    });
-  });
-
-  describe('#createActionsForUnwrappingForLiquidation', () => {
-    it('should work for normal condition', async () => {
-      const solidAccountId = 0;
-      const liquidAccountId = 1;
-      const otherMarketId = core.marketIds.usdc;
-      const actions = await unwrapper.createActionsForUnwrappingForLiquidation(
-        solidAccountId,
-        liquidAccountId,
-        solidUser.address,
-        core.hhUser1.address,
-        otherMarketId,
-        underlyingMarketId,
-        otherAmountWei,
-        amountWei,
-      );
-      expect(actions.length).to.eq(2);
-
-      // Inspect the call action
-      expect(actions[0].actionType).to.eq(ActionType.Call);
-      expect(actions[0].accountId).to.eq(liquidAccountId);
-      expect(actions[0].otherAddress).to.eq(unwrapper.address);
-      expect(actions[0].data).to.eq(abiCoder.encode(['uint256'], [amountWei]));
-
-      // Inspect the sell action
-      expect(actions[1].actionType).to.eq(ActionType.Sell);
-      expect(actions[1].accountId).to.eq(solidAccountId);
-      expect(actions[1].amount.sign).to.eq(false);
-      expect(actions[1].amount.denomination).to.eq(AmountDenomination.Wei);
-      expect(actions[1].amount.ref).to.eq(AmountReference.Delta);
-      expect(actions[1].amount.value).to.eq(amountWei);
-      expect(actions[1].primaryMarketId).to.eq(underlyingMarketId);
-      expect(actions[1].secondaryMarketId).to.eq(otherMarketId);
-      expect(actions[1].otherAddress).to.eq(unwrapper.address);
-      expect(actions[1].otherAccountId).to.eq(ZERO_BI);
-      const amountOut = await unwrapper.getExchangeCost(
-        factory.address,
-        core.usdc.address,
-        amountWei,
-        BYTES_EMPTY,
-      );
-      expect(actions[1].data).to.eq(abiCoder.encode(['uint', 'bytes'], [amountOut, BYTES_EMPTY]));
-    });
-
-    it('should work when invalid held market is passed', async () => {
-      await expectThrow(
-        unwrapper.createActionsForUnwrappingForLiquidation(
-          0,
-          1,
-          solidUser.address,
-          core.hhUser1.address,
-          core.marketIds.usdc,
-          core.marketIds.weth,
-          otherAmountWei,
-          amountWei,
-        ),
-        `GLPUnwrapperProxyV1: Maker token must be dfsGLP <${core.weth.address.toLowerCase()}>`,
-      );
-    });
-
-    it('should work when invalid owed market is passed', async () => {
-      await expectThrow(
-        unwrapper.createActionsForUnwrappingForLiquidation(
-          0,
-          1,
-          solidUser.address,
-          core.hhUser1.address,
-          core.marketIds.weth,
-          underlyingMarketId,
-          otherAmountWei,
-          amountWei,
-        ),
-        `GLPUnwrapperProxyV1: Taker token must be USDC <${core.weth.address.toLowerCase()}>`,
-      );
     });
   });
 
@@ -404,14 +263,14 @@ describe('GLPUnwrapperProxyV1', () => {
     it('should fail if the maker token is not dsfGLP', async () => {
       await expectThrow(
         unwrapper.getExchangeCost(core.weth.address, core.usdc.address, amountWei, BYTES_EMPTY),
-        `GLPUnwrapperProxyV1: Maker token must be dfsGLP <${core.weth.address.toLowerCase()}>`,
+        `GLPUnwrapperProxyV1: Invalid maker token <${core.weth.address.toLowerCase()}>`,
       );
     });
 
     it('should fail if the taker token is not USDC', async () => {
       await expectThrow(
         unwrapper.getExchangeCost(factory.address, core.weth.address, amountWei, BYTES_EMPTY),
-        `GLPUnwrapperProxyV1: Taker token must be USDC <${core.weth.address.toLowerCase()}>`,
+        `GLPUnwrapperProxyV1: Invalid taker token <${core.weth.address.toLowerCase()}>`,
       );
     });
   });
