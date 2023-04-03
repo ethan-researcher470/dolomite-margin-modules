@@ -27,8 +27,8 @@ contract TestGLPManager is IGLPManager {
 
     uint256 private _aumInUsdg;
 
-    function setAumInUsdg(uint256 __aumInUsdg) external {
-        _aumInUsdg = __aumInUsdg;
+    function setAumInUsdg(uint256 _newAumInUsdg) external {
+        _aumInUsdg = _newAumInUsdg;
     }
 
     function getAumInUsdg(bool) external view returns (uint256) {
