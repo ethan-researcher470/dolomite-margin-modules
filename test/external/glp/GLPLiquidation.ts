@@ -55,8 +55,6 @@ describe('GLPLiquidation', () => {
   let liquidAccountStruct: Account.InfoStruct;
   let solidAccountStruct: Account.InfoStruct;
 
-  let solidUser: SignerWithAddress;
-
   before(async () => {
     const blockNumber = await getRealLatestBlockNumber(true);
     core = await setupCoreProtocol({
@@ -96,8 +94,6 @@ describe('GLPLiquidation', () => {
     wrapper = await createGlpWrapperTrader(core, factory, gmxRegistry);
     await factory.connect(core.governance).initialize([unwrapper.address, wrapper.address]);
     await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(factory.address, true);
-
-    solidUser = core.hhUser5;
 
     await factory.createVault(core.hhUser1.address);
     const vaultAddress = await factory.getVaultByAccount(core.hhUser1.address);
