@@ -1,20 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+/*
 
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+    Copyright 2023 Dolomite
 
-// You should have received a copy of the GNU General Public License
-// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+*/
 
 pragma solidity ^0.8.9;
-
-import { IDolomiteMargin } from "../../protocol/interfaces/IDolomiteMargin.sol";
 
 import { IBorrowPositionProxyV2 } from "./IBorrowPositionProxyV2.sol";
 import { IOnlyDolomiteMargin } from "./IOnlyDolomiteMargin.sol";
@@ -23,6 +27,8 @@ import { IOnlyDolomiteMargin } from "./IOnlyDolomiteMargin.sol";
 /**
  * @title   IWrappedTokenUserVaultFactory
  * @author  Dolomite
+ *
+ * @notice A wrapper contract around a certain token to offer isolation mode features for DolomiteMargin.
  */
 interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
 
@@ -73,15 +79,15 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     /**
      * @notice  Creates the vault for `_account`
      *
-     * @param _account  The account owner to create the vault for
+     * @param  _account  The account owner to create the vault for
      */
     function createVault(address _account) external returns (address);
 
     /**
      * @notice  Creates the vault for `msg.sender`
      *
-     * @param _toAccountNumber  The account number of the account to which the tokens will be deposited
-     * @param _amountWei        The amount of tokens to deposit
+     * @param  _toAccountNumber  The account number of the account to which the tokens will be deposited
+     * @param  _amountWei        The amount of tokens to deposit
      */
     function createVaultAndDepositIntoDolomiteMargin(
         uint256 _toAccountNumber,
@@ -89,16 +95,18 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     ) external returns (address);
 
     /**
-     * @param _userVaultImplementation  The address of the new vault implementation contract
+     *
+     * @param  _userVaultImplementation  The address of the new vault implementation contract
      */
     function setUserVaultImplementation(address _userVaultImplementation) external;
 
     /**
      * @notice  A token converter is used to convert this underlying token into a Dolomite-compatible one for deposit
      *          or withdrawal
-     * @param _tokenConverter   The address of the token converter contract to set whether or not it's trusted for
+     *
+     * @param  _tokenConverter   The address of the token converter contract to set whether or not it's trusted for
      *                          executing transfers to/from vaults
-     * @param _isTrusted        True if the token converter is trusted, false otherwise
+     * @param  _isTrusted        True if the token converter is trusted, false otherwise
      */
     function setIsTokenConverterTrusted(address _tokenConverter, bool _isTrusted) external;
 
@@ -106,9 +114,9 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
      * @notice  Deposits a token into the vault owner's account at `_toAccountNumber`. This function can only be called
      *          by a user's vault contract. Reverts if `_marketId` is set to the market ID of this vault.
      *
-     * @param _toAccountNumber  The account number of the account to which the tokens will be deposited
-     * @param _marketId         The market ID of the token to deposit
-     * @param _amountWei        The amount of tokens to deposit
+     * @param  _toAccountNumber  The account number of the account to which the tokens will be deposited
+     * @param  _marketId         The market ID of the token to deposit
+     * @param  _amountWei        The amount of tokens to deposit
      */
     function depositOtherTokenIntoDolomiteMarginForVaultOwner(
         uint256 _toAccountNumber,
@@ -120,8 +128,9 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     /**
      * @notice  Enqueues a transfer into Dolomite Margin from the vault. Assumes msg.sender is a trusted token
      *          converter, else reverts. Reverts if `_vault` is not a valid vault contract.
-     * @param _vault        The address of the vault that the token converter is interacting with
-     * @param _amountWei    The amount of tokens to transfer into Dolomite Margin
+     *
+     * @param  _vault        The address of the vault that the token converter is interacting with
+     * @param  _amountWei    The amount of tokens to transfer into Dolomite Margin
      */
     function enqueueTransferIntoDolomiteMargin(
         address _vault,
@@ -132,8 +141,9 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     /**
      * @notice  Enqueues a transfer from Dolomite Margin to the token converter. Assumes msg.sender is a trusted token
      *          converter, else reverts. Reverts if `_vault` is not a valid vault contract.
-     * @param _vault        The address of the vault that the token converter is interacting with
-     * @param _amountWei    The amount of tokens to transfer from Dolomite Margin to the token converter
+     *
+     * @param  _vault        The address of the vault that the token converter is interacting with
+     * @param  _amountWei    The amount of tokens to transfer from Dolomite Margin to the token converter
      */
     function enqueueTransferFromDolomiteMargin(
         address _vault,
@@ -144,8 +154,8 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     /**
      * @notice  This function should only be called by a user's vault contract
      *
-     * @param _toAccountNumber  The account number of the account to which the tokens will be deposited
-     * @param _amountWei        The amount of tokens to deposit
+     * @param  _toAccountNumber  The account number of the account to which the tokens will be deposited
+     * @param  _amountWei        The amount of tokens to deposit
      */
     function depositIntoDolomiteMargin(
         uint256 _toAccountNumber,
@@ -156,8 +166,8 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     /**
      * @notice  This function should only be called by a user's vault contract
      *
-     * @param _fromAccountNumber    The account number of the account from which the tokens will be withdrawn
-     * @param _amountWei            The amount of tokens to withdraw
+     * @param  _fromAccountNumber    The account number of the account from which the tokens will be withdrawn
+     * @param  _amountWei            The amount of tokens to withdraw
      */
     function withdrawFromDolomiteMargin(
         uint256 _fromAccountNumber,
@@ -201,7 +211,8 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     function isIsolationAsset() external view returns (bool);
 
     /**
-     * @param _transferCursor   The cursor used to key into the mapping of queued transfers
+     *
+     * @param  _transferCursor   The cursor used to key into the mapping of queued transfers
      * @return The transfer enqueued in the mapping at the cursor's position
      */
     function getQueuedTransferByCursor(uint256 _transferCursor) external view returns (QueuedTransfer memory);
@@ -225,9 +236,10 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     function userVaultImplementation() external view returns (address);
 
     /**
-     * @param _account  The account owner to get the vault for
-     * @return _vault   The address of the vault created for `_account`. Returns address(0) if no vault has been created
-     *                  yet for this account.
+     *
+     * @param  _account  The account owner to get the vault for
+     * @return  _vault   The address of the vault created for `_account`. Returns address(0) if no vault has been
+     *                   created yet for this account.
      */
     function getVaultByAccount(address _account) external view returns (address _vault);
 
@@ -237,8 +249,9 @@ interface IWrappedTokenUserVaultFactory is IOnlyDolomiteMargin {
     function calculateVaultByAccount(address _account) external view returns (address _vault);
 
     /**
-     * @param _vault    The vault that's used by an account for depositing/withdrawing
-     * @return _account The address of the account that owns the `_vault`
+     *
+     * @param  _vault    The vault that's used by an account for depositing/withdrawing
+     * @return  _account The address of the account that owns the `_vault`
      */
     function getAccountByVault(address _vault) external view returns (address _account);
 

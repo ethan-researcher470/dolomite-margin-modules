@@ -19,9 +19,8 @@
 
 pragma solidity ^0.8.9;
 
-import { IDolomiteStructs } from "../interfaces/IDolomiteStructs.sol";
-
 import { DolomiteMarginMath } from "./DolomiteMarginMath.sol";
+import { IDolomiteStructs } from "../interfaces/IDolomiteStructs.sol";
 
 
 /**

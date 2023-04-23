@@ -25,6 +25,9 @@ import { IDolomiteMargin } from "./IDolomiteMargin.sol";
 /**
  * @title   IDolomiteMarginLiquidationCallback
  * @author  Dolomite
+ *
+ * @notice  This interface defines the functions that can be called by DolomiteMargin when this account
+ *          (liquidAccount.owner) is is liquidated.
  */
 interface IDolomiteMarginLiquidationCallback {
 
@@ -33,12 +36,12 @@ interface IDolomiteMarginLiquidationCallback {
      * new balances are set in state, so calling `getAccountPar/Wei` will return this liquidated account's balance
      * before `_heldDeltaWei` or `_owedDeltaWei` are applied.
      *
-     * @param _accountNumber    The account number being liquidated
-     * @param _heldMarketId     The market that was positive for this account, whose collateral is being seized
-     * @param _heldDeltaWei     The amount of seized collateral; always negative or 0
-     * @param _owedMarketId     The borrowed balance that is being forcefully repaid
-     * @param _owedDeltaWei     The amount of borrowed assets to be repaid. Always 0 or positive, since the user's
-     *                          balance is going from negative to 0.
+     * @param  _accountNumber The account number being liquidated
+     * @param  _heldMarketId  The market that was positive for this account, whose collateral is being seized
+     * @param  _heldDeltaWei  The amount of seized collateral; always negative or 0
+     * @param  _owedMarketId  The borrowed balance that is being forcefully repaid
+     * @param  _owedDeltaWei  The amount of borrowed assets to be repaid. Always 0 or positive, since the user's balance
+     *                       is going from negative to 0.
      */
     function onLiquidate(
         uint256 _accountNumber,

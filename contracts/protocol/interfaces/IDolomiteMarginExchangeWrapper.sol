@@ -21,7 +21,7 @@ pragma solidity ^0.8.9;
 
 
 /**
- * @title   IDolomiteExternalExchangeWrapper
+ * @title   IDolomiteMarginExchangeWrapper
  * @author  dYdX
  *
  * @notice  Interface that Exchange Wrappers for DolomiteMargin must implement in order to trade ERC20 tokens with
