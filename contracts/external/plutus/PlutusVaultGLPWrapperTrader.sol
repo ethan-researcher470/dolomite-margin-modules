@@ -26,6 +26,8 @@ import { Require } from "../../protocol/lib/Require.sol";
 import { GLPMathLib } from "../glp/GLPMathLib.sol";
 import { IERC4626 } from "../interfaces/IERC4626.sol";
 import { IGmxRegistryV1 } from "../interfaces/IGmxRegistryV1.sol";
+import { IPlutusVaultGLPRouter } from "../interfaces/IPlutusVaultGLPRouter.sol";
+import { IPlutusVaultRegistry } from "../interfaces/IPlutusVaultRegistry.sol";
 import { WrappedTokenUserVaultWrapperTrader } from "../proxies/abstract/WrappedTokenUserVaultWrapperTrader.sol";
 
 
@@ -47,11 +49,13 @@ contract PlutusVaultGLPWrapperTrader is WrappedTokenUserVaultWrapperTrader {
     // ============ Constructor ============
 
     IGmxRegistryV1 public immutable GMX_REGISTRY; // solhint-disable-line var-name-mixedcase
+    IPlutusVaultRegistry public immutable PLUTUS_VAULT_REGISTRY; // solhint-disable-line var-name-mixedcase
 
     // ============ Constructor ============
 
     constructor(
         address _gmxRegistry,
+        address _plutusVaultRegistry,
         address _dPlvGlp,
         address _dolomiteMargin
     )
@@ -60,6 +64,7 @@ contract PlutusVaultGLPWrapperTrader is WrappedTokenUserVaultWrapperTrader {
         _dolomiteMargin
     ) {
         GMX_REGISTRY = IGmxRegistryV1(_gmxRegistry);
+        PLUTUS_VAULT_REGISTRY = IPlutusVaultRegistry(_plutusVaultRegistry);
     }
 
     // ============ External Functions ============
@@ -128,9 +133,12 @@ contract PlutusVaultGLPWrapperTrader is WrappedTokenUserVaultWrapperTrader {
             _minOutputAmount
         );
 
-        address plvGlp = VAULT_FACTORY.UNDERLYING_TOKEN();
-        IERC20(GMX_REGISTRY.sGlp()).safeApprove(plvGlp, glpAmount);
+        uint256 outputAmount = PLUTUS_VAULT_REGISTRY.plvGlpToken().previewDeposit(glpAmount);
 
-        return IERC4626(plvGlp).deposit(glpAmount, address(this));
+        IPlutusVaultGLPRouter plvGlpRouter = PLUTUS_VAULT_REGISTRY.plvGlpRouter();
+        plvGlpRouter.sGLP().safeApprove(address(plvGlpRouter), glpAmount);
+        plvGlpRouter.deposit(glpAmount);
+
+        return outputAmount;
     }
 }

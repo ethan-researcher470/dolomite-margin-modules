@@ -22,6 +22,7 @@ pragma solidity ^0.8.9;
 
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import { DolomiteMarginMath } from "../../protocol/lib/DolomiteMarginMath.sol";
 import { ProxyContractHelpers } from "../helpers/ProxyContractHelpers.sol";
 import { IPlutusVaultGLPFarm } from "../interfaces/IPlutusVaultGLPFarm.sol";
 import { IPlutusVaultGLPWrappedTokenUserVaultFactory } from "../interfaces/IPlutusVaultGLPWrappedTokenUserVaultFactory.sol"; // solhint-disable-line max-line-length
@@ -43,6 +44,7 @@ contract PlutusVaultGLPWrappedTokenUserVaultV1 is
     WrappedTokenUserVaultV1,
     ProxyContractHelpers
 {
+    using DolomiteMarginMath for uint256;
     using SafeERC20 for IERC20;
 
     // ==================================================================
@@ -60,14 +62,14 @@ contract PlutusVaultGLPWrappedTokenUserVaultV1 is
         _withdrawAllPls(msg.sender);
     }
 
-    function stakePlvGlp(uint256 _amount) external override onlyVaultOwner(msg.sender) {
+    function stakePlvGlp(uint96 _amount) external override onlyVaultOwner(msg.sender) {
         IERC20 plvGlp = IERC20(UNDERLYING_TOKEN());
         IPlutusVaultGLPFarm farm = plvGlpFarm();
         plvGlp.safeApprove(address(farm), _amount);
         farm.deposit(_amount);
     }
 
-    function unstakePlvGlp(uint256 _amount) external override onlyVaultOwner(msg.sender) {
+    function unstakePlvGlp(uint96 _amount) external override onlyVaultOwner(msg.sender) {
         plvGlpFarm().withdraw(_amount);
     }
 
@@ -91,7 +93,7 @@ contract PlutusVaultGLPWrappedTokenUserVaultV1 is
                 // if the farm is paused we need to emergency withdraw
                 _plvGlpFarm.emergencyWithdraw();
             } else {
-                _plvGlpFarm.withdraw(_amount - unstakedBalance);
+                _plvGlpFarm.withdraw(_amount.to96() - unstakedBalance.to96());
             }
         }
 
@@ -105,7 +107,7 @@ contract PlutusVaultGLPWrappedTokenUserVaultV1 is
     }
 
     function underlyingBalanceOf() public view override returns (uint256) {
-        (uint256 stakedBalance,) = plvGlpFarm().userInfo(address(this));
+        (uint96 stakedBalance,) = plvGlpFarm().userInfo(address(this));
         return stakedBalance + super.underlyingBalanceOf();
     }
 

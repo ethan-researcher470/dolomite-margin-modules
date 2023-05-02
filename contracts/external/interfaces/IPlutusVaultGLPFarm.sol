@@ -31,7 +31,7 @@ interface IPlutusVaultGLPFarm {
 
     function setWhitelist(address _whitelist) external;
 
-    function deposit(uint256 _amount) external;
+    function deposit(uint96 _amount) external;
 
     /**
      * @notice  Withdraws plvGLP from the staking contract and sends it to `msg.sender`. This call fails if `paused()`
@@ -39,11 +39,13 @@ interface IPlutusVaultGLPFarm {
      *
      * @param  _amount  The amount of plvGLP to withdraw from the staking contract
      */
-    function withdraw(uint256 _amount) external;
+    function withdraw(uint96 _amount) external;
 
     function harvest() external;
 
     function emergencyWithdraw() external;
+
+    function setPaused(bool _isPaused) external;
 
     function owner() external view returns (address);
 
@@ -51,5 +53,5 @@ interface IPlutusVaultGLPFarm {
 
     function paused() external view returns (bool);
 
-    function userInfo(address _user) external view returns (uint96 _balance, uint128 _plsRewardDebt);
+    function userInfo(address _user) external view returns (uint96 _balance, int128 _plsRewardDebt);
 }
