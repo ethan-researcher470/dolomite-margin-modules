@@ -213,7 +213,7 @@ describe('GLPUnwrapperTraderV1', () => {
           ZERO_BI,
           abiCoder.encode(['uint256'], [otherAmountWei]),
         ),
-        'GLPUnwrapperTraderV1: Invalid input amount',
+        'WrappedTokenUserVaultUnwrapperTrader: Invalid input amount',
       );
     });
   });

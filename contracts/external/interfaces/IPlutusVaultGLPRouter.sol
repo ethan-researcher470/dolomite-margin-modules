@@ -31,11 +31,27 @@ interface IPlutusVaultGLPRouter {
 
     function deposit(uint256 _amount) external;
 
-    function withdraw(uint256 _shares) external;
+    function redeem(uint256 _shares) external;
+
+    function setWhitelist(address _whitelist) external;
+
+    function previewRedeem(
+        address _user,
+        uint256 _shares
+    )
+    external
+    view
+    returns (
+        uint256 _exitFeeLessRebate,
+        uint256 _rebateAmount,
+        uint256 _assetsLessFee
+    );
 
     function getFeeBp(address _user) external view returns (uint256 _exitFeeBp, uint256 _rebateBp);
 
     function paused() external view returns (bool);
 
     function owner() external view returns (address);
+
+    function whitelist() external view returns (address);
 }
