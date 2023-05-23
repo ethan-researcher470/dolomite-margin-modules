@@ -1,35 +1,42 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+/*
 
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+    Copyright 2023 Dolomite
 
-// You should have received a copy of the GNU General Public License
-// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+*/
 
 pragma solidity ^0.8.9;
 
 import { Create2 } from "@openzeppelin/contracts/utils/Create2.sol";
-
-import { IWrappedTokenUserVaultProxy } from  "../external/interfaces/IWrappedTokenUserVaultProxy.sol";
-
-import { WrappedTokenUserVaultFactory } from  "../external/proxies/abstract/WrappedTokenUserVaultFactory.sol";
-import { WrappedTokenUserVaultUpgradeableProxy } from  "../external/proxies/WrappedTokenUserVaultUpgradeableProxy.sol";
+import { IWrappedTokenUserVaultProxy } from "../external/interfaces/IWrappedTokenUserVaultProxy.sol";
+import { WrappedTokenUserVaultUpgradeableProxy } from "../external/proxies/WrappedTokenUserVaultUpgradeableProxy.sol";
+import { WrappedTokenUserVaultFactory } from "../external/proxies/abstract/WrappedTokenUserVaultFactory.sol";
 
 
 /**
  * @title   TestWrappedTokenUserVaultFactory
  * @author  Dolomite
+ *
+ * @notice  This contract is used to test the WrappedTokenUserVaultFactory contract.
  */
 contract TestWrappedTokenUserVaultFactory is WrappedTokenUserVaultFactory {
 
     uint256[] private _allowableDebtMarketIds;
     uint256[] private _allowableCollateralMarketIds;
+    bool private _shouldSpendAllowance;
 
     constructor(
         address _underlyingToken,
@@ -42,7 +49,7 @@ contract TestWrappedTokenUserVaultFactory is WrappedTokenUserVaultFactory {
         _userVaultImplementation,
         _dolomiteMargin
     ) {
-        // solhint-disable-previous-line no-empty-blocks
+        _shouldSpendAllowance = true;
     }
 
     function testEnqueueTransfer(
@@ -97,11 +104,27 @@ contract TestWrappedTokenUserVaultFactory is WrappedTokenUserVaultFactory {
         _allowableCollateralMarketIds = __allowableCollateralMarketIds;
     }
 
+    function setShouldSpendAllowance(bool newShouldSpendAllowance) external {
+        _shouldSpendAllowance = newShouldSpendAllowance;
+    }
+
     function allowableDebtMarketIds() external view override returns (uint256[] memory) {
         return _allowableDebtMarketIds;
     }
 
     function allowableCollateralMarketIds() external view override returns (uint256[] memory) {
         return _allowableCollateralMarketIds;
+    }
+
+    // ========================= Internal Functions =========================
+
+    function _spendAllowance(
+        address _owner,
+        address _spender,
+        uint256 _amount
+    ) internal override {
+        if (_shouldSpendAllowance) {
+            super._spendAllowance(_owner, _spender, _amount);
+        }
     }
 }

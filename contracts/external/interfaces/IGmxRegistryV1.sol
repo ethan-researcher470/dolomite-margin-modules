@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+/*
 
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+    Copyright 2023 Dolomite
 
-// You should have received a copy of the GNU General Public License
-// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+*/
 
 pragma solidity ^0.8.9;
 
 
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-
-import { IGLPManager } from "../interfaces/IGLPManager.sol";
 import { IGLPRewardsRouterV2 } from "./IGLPRewardsRouterV2.sol";
+import { IGLPManager } from "../interfaces/IGLPManager.sol";
 import { IGmxRegistryV1 } from "../interfaces/IGmxRegistryV1.sol";
 import { IGmxRewardRouterV2 } from "../interfaces/IGmxRewardRouterV2.sol";
 import { IGmxVault } from "../interfaces/IGmxVault.sol";
@@ -27,6 +32,8 @@ import { IGmxVault } from "../interfaces/IGmxVault.sol";
 /**
  * @title   IGmxRegistryV1
  * @author  Dolomite
+ *
+ * @notice  A registry contract for storing all of the different addresses that can interact with the GMX ecosystem
  */
 interface IGmxRegistryV1 {
 
@@ -52,31 +59,31 @@ interface IGmxRegistryV1 {
     // ==================== Functions ====================
     // ===================================================
 
-    function setEsGmx(address _esGmx) external;
+    function ownerSetEsGmx(address _esGmx) external;
 
-    function setFSGlp(address _fsGlp) external;
+    function ownerSetFSGlp(address _fsGlp) external;
 
-    function setGlp(address _glp) external;
+    function ownerSetGlp(address _glp) external;
 
-    function setGlpManager(address _glpManager) external;
+    function ownerSetGlpManager(address _glpManager) external;
 
-    function setGlpRewardsRouter(address _glpRewardsRouter) external;
+    function ownerSetGlpRewardsRouter(address _glpRewardsRouter) external;
 
-    function setGmx(address _gmx) external;
+    function ownerSetGmx(address _gmx) external;
 
-    function setGmxRewardsRouter(address _gmxRewardsRouter) external;
+    function ownerSetGmxRewardsRouter(address _gmxRewardsRouter) external;
 
-    function setGmxVault(address _gmxVault) external;
+    function ownerSetGmxVault(address _gmxVault) external;
 
-    function setSGlp(address _sGlp) external;
+    function ownerSetSGlp(address _sGlp) external;
 
-    function setSGmx(address _sGmx) external;
+    function ownerSetSGmx(address _sGmx) external;
 
-    function setSbfGmx(address _sbfGmx) external;
+    function ownerSetSbfGmx(address _sbfGmx) external;
 
-    function setVGlp(address _vGlp) external;
+    function ownerSetVGlp(address _vGlp) external;
 
-    function setVGmx(address _vGmx) external;
+    function ownerSetVGmx(address _vGmx) external;
 
     function esGmx() external view returns (address);
 
