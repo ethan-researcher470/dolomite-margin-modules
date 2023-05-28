@@ -31,5 +31,7 @@ import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
  */
 interface IPendlePtToken is IERC20 {
 
+    function expiry() external view returns (uint256);
+
     function isExpired() external view returns (bool);
 }
