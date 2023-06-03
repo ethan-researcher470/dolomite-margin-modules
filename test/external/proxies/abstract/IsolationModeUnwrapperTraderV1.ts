@@ -64,11 +64,11 @@ describe('IsolationModeUnwrapperTraderV1', () => {
       ],
     );
 
-    await core.testPriceOracle.setPrice(factory.address, '1000000000000000000'); // $1.00
+    await core.testPriceOracle!.setPrice(factory.address, '1000000000000000000'); // $1.00
     underlyingMarketId = await core.dolomiteMargin.getNumMarkets();
     await setupTestMarket(core, factory, true);
 
-    await core.testPriceOracle.setPrice(otherToken.address, '1000000000000000000'); // $1.00
+    await core.testPriceOracle!.setPrice(otherToken.address, '1000000000000000000'); // $1.00
     otherMarketId = await core.dolomiteMargin.getNumMarkets();
     await setupTestMarket(core, otherToken, true);
 

@@ -27,7 +27,7 @@ const TEN = BigNumber.from('10000000000000000000');
 
 const abiCoder = ethers.utils.defaultAbiCoder;
 
-describe('IsolationModeWrapperTrader', () => {
+describe('IsolationModeWrapperTraderV1', () => {
   let snapshotId: string;
 
   let core: CoreProtocol;
@@ -65,11 +65,11 @@ describe('IsolationModeWrapperTrader', () => {
       ],
     );
 
-    await core.testPriceOracle.setPrice(factory.address, '1000000000000000000'); // $1.00
+    await core.testPriceOracle!.setPrice(factory.address, '1000000000000000000'); // $1.00
     underlyingMarketId = await core.dolomiteMargin.getNumMarkets();
     await setupTestMarket(core, factory, true);
 
-    await core.testPriceOracle.setPrice(otherToken.address, '1000000000000000000000000000000'); // $1.00
+    await core.testPriceOracle!.setPrice(otherToken.address, '1000000000000000000000000000000'); // $1.00
     otherMarketId = await core.dolomiteMargin.getNumMarkets();
     await setupTestMarket(core, otherToken, false);
 
@@ -225,7 +225,7 @@ describe('IsolationModeWrapperTrader', () => {
       expect(actions[0].data).to.eq(abiCoder.encode(['uint', 'bytes'], [amountOut, BYTES_EMPTY]));
     });
 
-    it('should fail when owed market is invalid', async () => {
+    it('should fail when output market is invalid', async () => {
       const solidAccount = 0;
       await expectThrow(
         wrapper.createActionsForWrapping(
