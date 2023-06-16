@@ -44,9 +44,9 @@ interface IJonesWhitelistController {
 
     function addToWhitelistContracts(address _account) external;
 
-    function removeFromWhitelistContracts(address _account) external;
+    function removeFromWhitelistContract(address _account) external;
 
-    function getUserRole(address _role) external view returns (bytes32);
+    function getUserRole(address _account) external view returns (bytes32);
 
     function getRoleInfo(bytes32 _role) external view returns (RoleInfo memory);
 

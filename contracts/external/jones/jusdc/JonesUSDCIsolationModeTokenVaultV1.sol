@@ -56,10 +56,14 @@ contract JonesUSDCIsolationModeTokenVaultV1 is
 
     function isExternalRedemptionPaused() public override view returns (bool) {
         IJonesWhitelistController whitelistController = registry().whitelistController();
-        bytes32 unwrapperRole = whitelistController.getUserRole(registry().unwrapperTrader());
+        address unwrapperTrader = registry().unwrapperTrader();
+        bytes32 unwrapperRole = whitelistController.getUserRole(unwrapperTrader);
         IJonesWhitelistController.RoleInfo memory unwrapperRoleInfo = whitelistController.getRoleInfo(unwrapperRole);
 
-        // if the ecosystem is emergency paused (cannot process redemptions) or if instant redemptions are disabled
-        return !unwrapperRoleInfo.jUSDC_BYPASS_TIME || registry().glpVaultRouter().emergencyPaused();
+        // if the ecosystem is emergency paused (cannot process redemptions) or if instant redemptions are disabled or
+        // if the contract is not whitelisted
+        return !unwrapperRoleInfo.jUSDC_BYPASS_TIME
+            || registry().glpVaultRouter().emergencyPaused()
+            || !whitelistController.isWhitelistedContract(unwrapperTrader);
     }
 }
