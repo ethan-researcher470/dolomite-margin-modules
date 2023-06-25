@@ -37,7 +37,7 @@ import {
   createJonesUSDCRegistry,
 } from '../../../utils/ecosystem-token-utils/jones';
 import { setExpiry } from '../../../utils/expiry-utils';
-import { liquidateV4WithIsolationMode } from '../../../utils/liquidation-utils';
+import { liquidateV4WithZap } from '../../../utils/liquidation-utils';
 import {
   CoreProtocol,
   setupCoreProtocol,
@@ -170,7 +170,7 @@ describe('JonesUSDCLiquidationWithUnwrapperV2', () => {
         .div(liquidationSpreadDenominator)
         .div(jUSDCPrice.value);
 
-      const txResult = await liquidateV4WithIsolationMode(
+      const txResult = await liquidateV4WithZap(
         core,
         solidAccountStruct,
         liquidAccountStruct,
@@ -267,7 +267,7 @@ describe('JonesUSDCLiquidationWithUnwrapperV2', () => {
 
       const heldUpdatedWithReward = usdcDebtAmount.mul(owedPriceAdj.value).div(heldPrice.value);
 
-      const txResult = await liquidateV4WithIsolationMode(
+      const txResult = await liquidateV4WithZap(
         core,
         solidAccountStruct,
         liquidAccountStruct,

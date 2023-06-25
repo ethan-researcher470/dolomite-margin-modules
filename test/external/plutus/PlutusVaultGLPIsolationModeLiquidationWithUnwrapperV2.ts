@@ -37,7 +37,7 @@ import {
   checkForParaswapSuccess,
   getCalldataForParaswap,
   getParaswapTraderParamStruct,
-  liquidateV4WithIsolationMode,
+  liquidateV4WithZap,
 } from '../../utils/liquidation-utils';
 import { CoreProtocol, setupCoreProtocol, setupUSDCBalance, setupUserVaultProxy } from '../../utils/setup';
 
@@ -165,7 +165,7 @@ describe('PlutusVaultGLPLiquidationWithUnwrapperV2', () => {
         BYTES_EMPTY,
       );
 
-      const txResult = await liquidateV4WithIsolationMode(
+      const txResult = await liquidateV4WithZap(
         core,
         solidAccountStruct,
         liquidAccountStruct,
@@ -267,7 +267,7 @@ describe('PlutusVaultGLPLiquidationWithUnwrapperV2', () => {
         .balanceOf(core.liquidatorProxyV4!.address);
 
       const isSuccessful = await checkForParaswapSuccess(
-        liquidateV4WithIsolationMode(
+        liquidateV4WithZap(
           core,
           solidAccountStruct,
           liquidAccountStruct,
@@ -380,7 +380,7 @@ describe('PlutusVaultGLPLiquidationWithUnwrapperV2', () => {
         BYTES_EMPTY,
       );
 
-      const txResult = await liquidateV4WithIsolationMode(
+      const txResult = await liquidateV4WithZap(
         core,
         solidAccountStruct,
         liquidAccountStruct,
@@ -489,7 +489,7 @@ describe('PlutusVaultGLPLiquidationWithUnwrapperV2', () => {
         .balanceOf(core.liquidatorProxyV4!.address);
 
       const isSuccessful = await checkForParaswapSuccess(
-        liquidateV4WithIsolationMode(
+        liquidateV4WithZap(
           core,
           solidAccountStruct,
           liquidAccountStruct,
