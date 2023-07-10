@@ -32,7 +32,7 @@ import { IDolomiteStructs } from "../protocol/interfaces/IDolomiteStructs.sol";
  */
 contract TestPriceOracle is IDolomitePriceOracle {
 
-    mapping (address => uint256) public g_prices;
+    mapping (address => uint256) public g_prices; // solhint-disable-line var-name-mixedcase
 
     function setPrice(
         address token,

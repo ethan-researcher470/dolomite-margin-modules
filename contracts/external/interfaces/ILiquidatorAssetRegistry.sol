@@ -29,8 +29,9 @@ pragma solidity ^0.8.9;
 interface ILiquidatorAssetRegistry {
 
     /**
-     * @param _marketId     The market ID of the asset
-     * @param _liquidator   The address of the liquidator to add
+     *
+     * @param  _marketId    The market ID of the asset
+     * @param  _liquidator  The address of the liquidator to add
      */
     function ownerAddLiquidatorToAssetWhitelist(
         uint256 _marketId,
@@ -39,8 +40,9 @@ interface ILiquidatorAssetRegistry {
     external;
 
     /**
-     * @param _marketId     The market ID of the asset
-     * @param _liquidator   The address of the liquidator to remove
+     *
+     * @param  _marketId    The market ID of the asset
+     * @param  _liquidator  The address of the liquidator to remove
      */
     function ownerRemoveLiquidatorFromAssetWhitelist(
         uint256 _marketId,

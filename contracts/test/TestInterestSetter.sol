@@ -31,7 +31,7 @@ import { IDolomiteInterestSetter } from "../protocol/interfaces/IDolomiteInteres
  */
 contract TestInterestSetter is IDolomiteInterestSetter {
 
-    mapping (address => InterestRate) public g_interestRates;
+    mapping (address => InterestRate) public g_interestRates; // solhint-disable-line var-name-mixedcase
 
     function setInterestRate(
         address token,

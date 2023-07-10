@@ -35,14 +35,14 @@ interface ILiquidatorProxyV2WithExternalLiquidity {
      * Liquidate liquidAccount using solidAccount. This contract and the msg.sender to this contract must both be
      * operators for the solidAccount.
      *
-     * @param _solidAccount                 The account that will do the liquidating
-     * @param _liquidAccount                The account that will be liquidated
-     * @param _owedMarket                   The owed market whose borrowed value will be added to `owedWeiToLiquidate`
-     * @param _heldMarket                   The held market whose collateral will be recovered to take on the debt of
+     * @param  _solidAccount                The account that will do the liquidating
+     * @param  _liquidAccount               The account that will be liquidated
+     * @param  _owedMarket                  The owed market whose borrowed value will be added to `owedWeiToLiquidate`
+     * @param  _heldMarket                  The held market whose collateral will be recovered to take on the debt of
      *                                      `owedMarket`
-     * @param _expiry                       The time at which the position expires, if this liquidation is for closing
+     * @param  _expiry                      The time at which the position expires, if this liquidation is for closing
      *                                      an expired position. Else, 0.
-     * @param _paraswapCallData             The calldata to be passed along to Paraswap's router for liquidation
+     * @param  _paraswapCallData            The calldata to be passed along to Paraswap's router for liquidation
      */
     function liquidate(
         IDolomiteStructs.AccountInfo calldata _solidAccount,
