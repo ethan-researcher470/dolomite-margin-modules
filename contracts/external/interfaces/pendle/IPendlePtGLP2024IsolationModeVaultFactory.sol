@@ -20,9 +20,8 @@
 
 pragma solidity ^0.8.9;
 
-import { IPendlePtGLP2024Registry } from "./IPendlePtGLP2024Registry.sol";
-import { IIsolationModeVaultFactory } from "../IIsolationModeVaultFactory.sol";
-
+import {IPendleGLPRegistry} from "./IPendleGLPRegistry.sol";
+import {IIsolationModeVaultFactory} from "../IIsolationModeVaultFactory.sol";
 
 /**
  * @title   IPendlePtGLP2024IsolationModeVaultFactory
@@ -30,19 +29,20 @@ import { IIsolationModeVaultFactory } from "../IIsolationModeVaultFactory.sol";
  *
  * @notice  Interface for a subclass of IsolationModeVaultFactory that creates vaults for ptGLP tokens.
  */
-interface IPendlePtGLP2024IsolationModeVaultFactory is IIsolationModeVaultFactory {
-
+interface IPendlePtGLP2024IsolationModeVaultFactory is
+    IIsolationModeVaultFactory
+{
     // ================================================
     // ==================== Events ====================
     // ================================================
 
-    event PendlePtGLP2024RegistrySet(address _pendlePtGLP2024Registry);
+    event PendleGLPRegistrySet(address _pendleGLPRegistry);
 
     // ===================================================
     // ==================== Functions ====================
     // ===================================================
 
-    function ownerSetPendlePtGLP2024Registry(address _pendlePtGLP2024Registry) external;
+    function ownerSetPendleGLPRegistry(address _pendleGLPRegistry) external;
 
-    function pendlePtGLP2024Registry() external view returns (IPendlePtGLP2024Registry);
+    function pendleGLPRegistry() external view returns (IPendleGLPRegistry);
 }

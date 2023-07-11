@@ -20,10 +20,9 @@
 
 pragma solidity ^0.8.9;
 
-import { IPendlePtGLP2024IsolationModeVaultFactory } from "../interfaces/pendle/IPendlePtGLP2024IsolationModeVaultFactory.sol"; // solhint-disable-line max-line-length
-import { IPendlePtGLP2024Registry } from "../interfaces/pendle/IPendlePtGLP2024Registry.sol";
-import { IsolationModeVaultFactory } from "../proxies/abstract/IsolationModeVaultFactory.sol";
-
+import {IPendlePtGLP2024IsolationModeVaultFactory} from "../interfaces/pendle/IPendlePtGLP2024IsolationModeVaultFactory.sol"; // solhint-disable-line max-line-length
+import {IPendleGLPRegistry} from "../interfaces/pendle/IPendleGLPRegistry.sol";
+import {IsolationModeVaultFactory} from "../proxies/abstract/IsolationModeVaultFactory.sol";
 
 /**
  * @title   PendlePtGLP2024IsolationModeVaultFactory
@@ -42,36 +41,34 @@ contract PendlePtGLP2024IsolationModeVaultFactory is
 
     // ============ Field Variables ============
 
-    IPendlePtGLP2024Registry public override pendlePtGLP2024Registry;
+    IPendleGLPRegistry public override pendleGLPRegistry;
 
     // ============ Constructor ============
 
     constructor(
-        address _pendlePtGLP2024Registry,
+        address _pendleGLPRegistry,
         address _ptGlp, // this serves as the underlying token
         address _borrowPositionProxy,
         address _userVaultImplementation,
         address _dolomiteMargin
     )
-    IsolationModeVaultFactory(
-        _ptGlp,
-        _borrowPositionProxy,
-        _userVaultImplementation,
-        _dolomiteMargin
-    ) {
-        pendlePtGLP2024Registry = IPendlePtGLP2024Registry(_pendlePtGLP2024Registry);
+        IsolationModeVaultFactory(
+            _ptGlp,
+            _borrowPositionProxy,
+            _userVaultImplementation,
+            _dolomiteMargin
+        )
+    {
+        pendleGLPRegistry = IPendleGLPRegistry(_pendleGLPRegistry);
     }
 
     // ============ External Functions ============
 
-    function ownerSetPendlePtGLP2024Registry(
-        address _pendlePtGLP2024Registry
-    )
-    external
-    override
-    onlyDolomiteMarginOwner(msg.sender) {
-        pendlePtGLP2024Registry = IPendlePtGLP2024Registry(_pendlePtGLP2024Registry);
-        emit PendlePtGLP2024RegistrySet(_pendlePtGLP2024Registry);
+    function ownerSetPendleGLPRegistry(
+        address _pendleGLPRegistry
+    ) external override onlyDolomiteMarginOwner(msg.sender) {
+        pendleGLPRegistry = IPendleGLPRegistry(_pendleGLPRegistry);
+        emit PendleGLPRegistrySet(_pendleGLPRegistry);
     }
 
     function allowableDebtMarketIds() external pure returns (uint256[] memory) {
@@ -79,7 +76,11 @@ contract PendlePtGLP2024IsolationModeVaultFactory is
         return new uint256[](0);
     }
 
-    function allowableCollateralMarketIds() external pure returns (uint256[] memory) {
+    function allowableCollateralMarketIds()
+        external
+        pure
+        returns (uint256[] memory)
+    {
         // allow all markets
         return new uint256[](0);
     }
