@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import {
   PendlePtGLP2024IsolationModeTokenVaultV1,
   PendlePtGLP2024IsolationModeVaultFactory,
-  PendlePtGLP2024Registry,
+  PendleGLPRegistry,
 } from '../../../src/types';
 import { Network } from '../../../src/utils/no-deps-constants';
 import { revertToSnapshotAndCapture, snapshot } from '../../utils';
@@ -10,7 +10,7 @@ import { expectEvent, expectThrow } from '../../utils/assertions';
 import {
   createPendlePtGLP2024IsolationModeTokenVaultV1,
   createPendlePtGLP2024IsolationModeVaultFactory,
-  createPendlePtGLP2024Registry,
+  createPendleGLPRegistry,
 } from '../../utils/ecosystem-token-utils/pendle';
 import { CoreProtocol, getDefaultCoreProtocolConfig, setupCoreProtocol } from '../../utils/setup';
 
@@ -20,13 +20,13 @@ describe('PendlePtGLP2024IsolationModeVaultFactory', () => {
   let snapshotId: string;
 
   let core: CoreProtocol;
-  let pendleRegistry: PendlePtGLP2024Registry;
+  let pendleRegistry: PendleGLPRegistry;
   let vaultImplementation: PendlePtGLP2024IsolationModeTokenVaultV1;
   let factory: PendlePtGLP2024IsolationModeVaultFactory;
 
   before(async () => {
     core = await setupCoreProtocol(getDefaultCoreProtocolConfig(Network.ArbitrumOne));
-    pendleRegistry = await createPendlePtGLP2024Registry(core);
+    pendleRegistry = await createPendleGLPRegistry(core);
     vaultImplementation = await createPendlePtGLP2024IsolationModeTokenVaultV1();
     factory = await createPendlePtGLP2024IsolationModeVaultFactory(
       core,
@@ -44,7 +44,7 @@ describe('PendlePtGLP2024IsolationModeVaultFactory', () => {
 
   describe('#contructor', () => {
     it('should initialize variables properly', async () => {
-      expect(await factory.pendlePtGLP2024Registry()).to.equal(pendleRegistry.address);
+      expect(await factory.pendleGLPRegistry()).to.equal(pendleRegistry.address);
       expect(await factory.UNDERLYING_TOKEN()).to.equal(core.pendleEcosystem!.ptGlpToken.address);
       expect(await factory.BORROW_POSITION_PROXY()).to.equal(core.borrowPositionProxyV2.address);
       expect(await factory.userVaultImplementation()).to.equal(vaultImplementation.address);
@@ -52,18 +52,18 @@ describe('PendlePtGLP2024IsolationModeVaultFactory', () => {
     });
   });
 
-  describe('#ownerSetPendlePtGLP2024Registry', () => {
+  describe('#ownerSetPendleGLPRegistry', () => {
     it('should work normally', async () => {
-      const result = await factory.connect(core.governance).ownerSetPendlePtGLP2024Registry(OTHER_ADDRESS);
-      await expectEvent(factory, result, 'PendlePtGLP2024RegistrySet', {
-        pendlePtGLP2024Registry: OTHER_ADDRESS,
+      const result = await factory.connect(core.governance).ownerSetPendleGLPRegistry(OTHER_ADDRESS);
+      await expectEvent(factory, result, 'PendleGLPRegistrySet', {
+        pendleGLPRegistry: OTHER_ADDRESS,
       });
-      expect(await factory.pendlePtGLP2024Registry()).to.equal(OTHER_ADDRESS);
+      expect(await factory.pendleGLPRegistry()).to.equal(OTHER_ADDRESS);
     });
 
     it('should fail when not called by owner', async () => {
       await expectThrow(
-        factory.connect(core.hhUser1).ownerSetPendlePtGLP2024Registry(OTHER_ADDRESS),
+        factory.connect(core.hhUser1).ownerSetPendleGLPRegistry(OTHER_ADDRESS),
         `OnlyDolomiteMargin: Caller is not owner of Dolomite <${core.hhUser1.address.toLowerCase()}>`,
       );
     });
