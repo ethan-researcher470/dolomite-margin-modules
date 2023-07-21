@@ -20,13 +20,11 @@
 
 pragma solidity ^0.8.9;
 
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import { JonesUSDCIsolationModeUnwrapperTraderV2 } from "./JonesUSDCIsolationModeUnwrapperTraderV2.sol";
 import { JonesUSDCMathLib } from "./JonesUSDCMathLib.sol";
 import { IDolomiteStructs } from "../../../protocol/interfaces/IDolomiteStructs.sol";
 import { Require } from "../../../protocol/lib/Require.sol";
-import { ILiquidatorAssetRegistry } from "../../interfaces/ILiquidatorAssetRegistry.sol";
 import { IJonesUSDCRegistry } from "../../interfaces/jones/IJonesUSDCRegistry.sol";
-import { JonesUSDCIsolationModeUnwrapperTraderV2 } from "./JonesUSDCIsolationModeUnwrapperTraderV2.sol";
 
 
 /**
@@ -58,12 +56,13 @@ contract JonesUSDCIsolationModeUnwrapperTraderV2ForLiquidation is JonesUSDCIsola
         _jonesUSDCRegistry,
         _djUSDC,
         _dolomiteMargin
-    ) {}
+    ) {
+        // solhint-disable-previous-line no-empty-blocks
+    }
 
     // ============================================
     // ============ Internal Functions ============
     // ============================================
-
 
     function _callFunction(
         address _sender,
