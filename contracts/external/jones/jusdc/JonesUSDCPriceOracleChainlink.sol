@@ -30,8 +30,6 @@ import { Require } from "../../../protocol/lib/Require.sol";
 import { IERC4626 } from "../../interfaces/IERC4626.sol";
 import { IJonesUSDCRegistry } from "../../interfaces/jones/IJonesUSDCRegistry.sol";
 
-import "hardhat/console.sol";
-
 /**
  * @title   JonesUSDCPriceOracleChainlink
  * @author  Dolomite
