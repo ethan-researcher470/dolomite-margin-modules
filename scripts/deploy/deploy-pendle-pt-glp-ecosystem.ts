@@ -5,18 +5,18 @@ import {
   PendlePtGLP2024IsolationModeUnwrapperTraderV2__factory,
   PendlePtGLP2024IsolationModeVaultFactory__factory,
   PendlePtGLP2024IsolationModeWrapperTraderV2__factory,
-  PendlePtGLP2024Registry__factory,
+  PendleGLPRegistry__factory,
 } from '../../src/types';
 import { Network, TEN_BI, ZERO_BI } from '../../src/utils/no-deps-constants';
 import {
   getPendlePtGLP2024IsolationModeUnwrapperTraderV2ConstructorParams,
   getPendlePtGLP2024IsolationModeVaultFactoryConstructorParams,
   getPendlePtGLP2024IsolationModeWrapperTraderV2ConstructorParams,
-  getPendlePtGLP2024RegistryConstructorParams,
+  getPendleGLPRegistryConstructorParams,
   getPendlePtGLPPriceOracleConstructorParams,
 } from '../../src/utils/constructors/pendle';
 import { setupCoreProtocol } from '../../test/utils/setup';
-import { deployContractAndSave, prettyPrintEncodedData } from '../deploy-utils';
+import { deployContractAndSave, prettyPrintEncodedData, prettyPrintEncodedDataWithTypeSafety } from '../deploy-utils';
 
 async function main() {
   const network = (await ethers.provider.getNetwork()).chainId.toString() as Network;
@@ -25,9 +25,9 @@ async function main() {
   const pendleRegistryAddress = await deployContractAndSave(
     Number(network),
     'PendlePtGLP2024Registry',
-    getPendlePtGLP2024RegistryConstructorParams(core),
+    getPendleGLPRegistryConstructorParams(core),
   );
-  const pendleRegistry = PendlePtGLP2024Registry__factory.connect(pendleRegistryAddress, core.hhUser1);
+  const pendleRegistry = PendleGLPRegistry__factory.connect(pendleRegistryAddress, core.hhUser1);
 
   const userVaultImplementationAddress = await deployContractAndSave(
     Number(network),
@@ -71,8 +71,11 @@ async function main() {
     getPendlePtGLPPriceOracleConstructorParams(core, dptGlpToken, pendleRegistry),
   );
 
-  await prettyPrintEncodedData(
-    core.dolomiteMargin.populateTransaction.ownerAddMarket(
+  await prettyPrintEncodedDataWithTypeSafety(
+    core,
+    'dolomiteMargin',
+    'ownerAddMarket',
+    [
       dptGlpToken.address,
       priceOracleAddress,
       core.alwaysZeroInterestSetter.address,
@@ -81,19 +84,23 @@ async function main() {
       BigNumber.from(500_000).mul(TEN_BI.pow(await dptGlpToken.decimals())), // 500k units
       true,
       false,
-    ),
-    'dolomiteMargin.ownerAddMarket',
+    ],
   );
-  await prettyPrintEncodedData(
-    dptGlpToken.populateTransaction.ownerInitialize([unwrapper.address, wrapper.address]),
-    'dptGlpToken.ownerInitialize',
+  await prettyPrintEncodedDataWithTypeSafety(
+    { dptGlpToken },
+    'dptGlpToken',
+    'ownerInitialize',
+    [[unwrapper.address, wrapper.address]],
   );
-  await prettyPrintEncodedData(
-    core.dolomiteMargin.populateTransaction.ownerSetGlobalOperator(dptGlpToken.address, true),
-    'dolomiteMargin.ownerSetGlobalOperator',
+  await prettyPrintEncodedDataWithTypeSafety(
+    core,
+    'dolomiteMargin',
+    'ownerSetGlobalOperator',
+    [dptGlpToken.address, true],
   );
   const expectedMarketId = 11; // deploy this after jUSDC
-  await prettyPrintEncodedData(
+  await prettyPrintEncodedDataWithTypeSafety(
+    core,
     core.liquidatorAssetRegistry!.populateTransaction.ownerAddLiquidatorToAssetWhitelist(
       expectedMarketId,
       core.liquidatorProxyV4.address,
