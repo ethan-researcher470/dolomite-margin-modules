@@ -28,44 +28,38 @@ import { Require } from "../../protocol/lib/Require.sol";
 
 import { OnlyDolomiteMargin } from "../helpers/OnlyDolomiteMargin.sol";
 
-import { IParaswapAugustusRouter } from "../interfaces/traders/IParaswapAugustusRouter.sol";
+import { IOdosRouter } from "../interfaces/traders/IOdosRouter.sol";
 
 import { ERC20Lib } from "../lib/ERC20Lib.sol";
 
 
 /**
- * @title   ParaswapAggregatorTraderV2
+ * @title   OdosAggregatorTrader
  * @author  Dolomite
  *
- * Contract for performing an external trade with Paraswap using typesafe decoding of the function calls.
+ * Contract for performing an external trade with Odos using typesafe decoding of the function calls.
  */
-contract ParaswapAggregatorTraderV2 is OnlyDolomiteMargin, IDolomiteMarginExchangeWrapper {
+contract OdosAggregatorTrader is OnlyDolomiteMargin, IDolomiteMarginExchangeWrapper {
     using SafeERC20 for IERC20;
 
     // ============ Constants ============
 
-    bytes32 private constant _FILE = "ParaswapAggregatorTraderV2";
+    bytes32 private constant _FILE = "OdosAggregatorTrader";
     uint256 private constant _SCALE_AMOUNT = 1e36;
-    bytes4 public constant MEGA_SWAP_SELECTOR = IParaswapAugustusRouter.megaSwap.selector; // 0x46c67b6d
-    bytes4 public constant MULTI_SWAP_SELECTOR = IParaswapAugustusRouter.multiSwap.selector; // 0xa94e78ef
-    bytes4 public constant SIMPLE_SWAP_SELECTOR = IParaswapAugustusRouter.simpleSwap.selector; // 0x54e3f31b
 
     // ============ Storage ============
 
-    IParaswapAugustusRouter immutable public PARASWAP_AUGUSTUS_ROUTER; // solhint-disable-line
-    address immutable public PARASWAP_TRANSFER_PROXY; // solhint-disable-line
+    IOdosRouter immutable public ODOS_ROUTER; // solhint-disable-line
 
     // ============ Constructor ============
 
     constructor(
-        address _paraswapAugustusRouter,
-        address _paraswapTransferProxy,
+        address _odosRouter,
         address _dolomiteMargin
     )
-    OnlyDolomiteMargin(_dolomiteMargin)
+        OnlyDolomiteMargin(_dolomiteMargin)
     {
-        PARASWAP_AUGUSTUS_ROUTER = IParaswapAugustusRouter(_paraswapAugustusRouter);
-        PARASWAP_TRANSFER_PROXY = _paraswapTransferProxy;
+        ODOS_ROUTER = IOdosRouter(_odosRouter);
     }
 
     // ============ Public Functions ============
@@ -81,27 +75,40 @@ contract ParaswapAggregatorTraderV2 is OnlyDolomiteMargin, IDolomiteMarginExchan
     external
     onlyDolomiteMargin(msg.sender)
     returns (uint256) {
-        ERC20Lib.resetAllowanceIfNeededAndApprove(IERC20(_inputToken), PARASWAP_TRANSFER_PROXY, _inputAmount);
+        ERC20Lib.resetAllowanceIfNeededAndApprove(IERC20(_inputToken), address(ODOS_ROUTER), _inputAmount);
 
         (
             uint256 minAmountOutWei,
             bytes memory orderData
         ) = abi.decode(_minAmountOutAndOrderData, (uint256, bytes));
-        (
-            bytes4 paraswapFunctionSelector,
-            bytes memory paraswapCallData
-        ) = abi.decode(orderData, (bytes4, bytes));
 
-        _overwriteInputAmountAndCall(_inputAmount, paraswapFunctionSelector, paraswapCallData);
-        uint256 outputAmount = IERC20(_outputToken).balanceOf(address(this));
+        uint256 outputAmount;
+        {
+            // Create a new scope to avoid "stack the stack too deep" error
+            (
+                IOdosRouter.SwapTokenInfo memory tokenInfo,
+                bytes memory pathDefinition,
+                address executor,
+                uint32 referralCode
+            ) = abi.decode(orderData, (IOdosRouter.SwapTokenInfo, bytes, address, uint32));
+            tokenInfo.outputQuote = _getScaledExpectedOutputAmount(
+                tokenInfo.inputAmount,
+                _inputAmount,
+                tokenInfo.outputQuote
+            );
+            tokenInfo.outputMin = minAmountOutWei;
+            tokenInfo.inputAmount = _inputAmount;
 
-        Require.that(
-            outputAmount >= minAmountOutWei,
-            _FILE,
-            "Insufficient output amount",
-            outputAmount,
-            minAmountOutWei
-        );
+            outputAmount = ODOS_ROUTER.swap(
+                tokenInfo,
+                pathDefinition,
+                executor,
+                referralCode
+            );
+        }
+
+        // Panic if the output amount is insufficient
+        assert(outputAmount >= minAmountOutWei);
 
         IERC20(_outputToken).safeApprove(_receiver, outputAmount);
 
@@ -121,45 +128,6 @@ contract ParaswapAggregatorTraderV2 is OnlyDolomiteMargin, IDolomiteMarginExchan
     }
 
     // ============ Private Functions ============
-
-    function _overwriteInputAmountAndCall(
-        uint256 _inputAmount,
-        bytes4 _paraswapFunctionSelector,
-        bytes memory _paraswapCallData
-    ) internal {
-        if (_paraswapFunctionSelector == MEGA_SWAP_SELECTOR) {
-            IParaswapAugustusRouter.MegaSwapSellData memory data = abi.decode(
-                _paraswapCallData,
-                (IParaswapAugustusRouter.MegaSwapSellData)
-            );
-            data.expectedAmount = _getScaledExpectedOutputAmount(data.fromAmount, _inputAmount, data.expectedAmount);
-            data.fromAmount = _inputAmount;
-            PARASWAP_AUGUSTUS_ROUTER.megaSwap(data);
-        } else if (_paraswapFunctionSelector == MULTI_SWAP_SELECTOR) {
-            IParaswapAugustusRouter.MultiSwapSellData memory data = abi.decode(
-                _paraswapCallData,
-                (IParaswapAugustusRouter.MultiSwapSellData)
-            );
-            data.expectedAmount = _getScaledExpectedOutputAmount(data.fromAmount, _inputAmount, data.expectedAmount);
-            data.fromAmount = _inputAmount;
-            PARASWAP_AUGUSTUS_ROUTER.multiSwap(data);
-        } else if (_paraswapFunctionSelector == SIMPLE_SWAP_SELECTOR) {
-            IParaswapAugustusRouter.SimpleSwapSellData memory data = abi.decode(
-                _paraswapCallData,
-                (IParaswapAugustusRouter.SimpleSwapSellData)
-            );
-            data.expectedAmount = _getScaledExpectedOutputAmount(data.fromAmount, _inputAmount, data.expectedAmount);
-            data.fromAmount = _inputAmount;
-            PARASWAP_AUGUSTUS_ROUTER.simpleSwap(data);
-        } else {
-            revert(string(abi.encodePacked(
-                Require.stringifyTruncated(_FILE),
-                ": Invalid Paraswap function selector <",
-                Require.stringifyFunctionSelector(_paraswapFunctionSelector),
-                ">"
-            )));
-        }
-    }
 
     function _getScaledExpectedOutputAmount(
         uint256 _originalInputAmount,
