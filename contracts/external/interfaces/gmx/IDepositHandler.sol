@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 
-pragma solidity ^0.8.0;
+pragma solidity ^0.8.9;
 
 interface IDepositHandler {
     // @dev CreateDepositParams struct used in createDeposit to avoid stack
@@ -40,9 +40,26 @@ interface IDepositHandler {
         Props[] primaryPrices;
     }
 
+    struct SetPricesParams {
+        uint256 signerInfo;
+        address[] tokens;
+        uint256[] compactedMinOracleBlockNumbers;
+        uint256[] compactedMaxOracleBlockNumbers;
+        uint256[] compactedOracleTimestamps;
+        uint256[] compactedDecimals;
+        uint256[] compactedMinPrices;
+        uint256[] compactedMinPricesIndexes;
+        uint256[] compactedMaxPrices;
+        uint256[] compactedMaxPricesIndexes;
+        bytes[] signatures;
+        address[] priceFeedTokens;
+    }
+
     function createDeposit(address account, CreateDepositParams calldata params) external returns (bytes32);
 
     function cancelDeposit(bytes32 key) external;
 
     function simulateExecuteDeposit(bytes32 key, SimulatePricesParams memory params) external;
+
+    function executeDeposit(bytes32 key, SetPricesParams calldata oracleParams) external;
 }
