@@ -40,17 +40,19 @@ interface IGmxV2IsolationModeWrapperTraderV2 {
 
     function cancelDeposit(bytes32 _key) external;
 
-    function setIsHandler(address _address, bool _status) external;
+    function setIsHandler(address _handler, bool _status) external;
 
     function setCallbackGasLimit(uint256 _callbackGasLimit) external;
 
     function setSlippageMinimum(uint256 _slippageMinimum) external;
 
-    function isHandler(address _address) external view returns (bool);
+    function ownerWithdrawETH(address _receiver) external;
 
     function callbackGasLimit() external view returns (uint256);
 
     function slippageMinimum() external view returns (uint256);
+
+    function isHandler(address _handler) external view returns (bool);
 
     function GMX_REGISTRY_V2() external view returns (IGmxRegistryV2);
 }
