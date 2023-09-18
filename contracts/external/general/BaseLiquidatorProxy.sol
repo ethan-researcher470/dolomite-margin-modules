@@ -55,7 +55,7 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
         uint256 owedMarket;
         MarketInfo[] markets;
         uint256[] liquidMarkets;
-        uint32 expiry;
+        uint256 expirationTimestamp;
     }
 
     struct LiquidatorProxyCache {
@@ -118,11 +118,11 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
         MarketInfo memory owedMarketInfo = _binarySearch(_constants.markets, _constants.owedMarket);
 
         uint256 owedPriceAdj;
-        if (_constants.expiry > 0) {
+        if (_constants.expirationTimestamp > 0) {
             (, IDolomiteMargin.MonetaryPrice memory owedPricePrice) = EXPIRY.getSpreadAdjustedPrices(
                 _constants.heldMarket,
                 _constants.owedMarket,
-                _constants.expiry
+                uint32(_constants.expirationTimestamp)
             );
             owedPriceAdj = owedPricePrice.value;
         } else {
@@ -166,8 +166,7 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
      *    not just what's being liquidated)
      */
     function _checkConstants(
-        LiquidatorProxyConstants memory _constants,
-        uint256 _expiry
+        LiquidatorProxyConstants memory _constants
     )
     internal
     view
@@ -198,24 +197,24 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
         );
 
         Require.that(
-            uint32(_expiry) == _expiry,
+            uint32(_constants.expirationTimestamp) == _constants.expirationTimestamp,
             _FILE,
-            "Expiry overflows",
-            _expiry
+            "Expiration timestamp overflows",
+            _constants.expirationTimestamp
         );
 
         Require.that(
-            _expiry <= block.timestamp,
+            _constants.expirationTimestamp <= block.timestamp,
             _FILE,
             "Borrow not yet expired",
-            _expiry
+            _constants.expirationTimestamp
         );
     }
 
     /**
      * Make some basic checks before attempting to liquidate an account.
      *  - Require that the msg.sender has the permission to use the solid account
-     *  - Require that the liquid account is liquidatable if using an expiry
+     *  - Require that the liquid account is liquidatable if using an expiration timestamp
      */
     function _checkBasicRequirements(
         LiquidatorProxyConstants memory _constants
@@ -226,21 +225,21 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
         // check credentials for msg.sender
         Require.that(
             _constants.solidAccount.owner == msg.sender
-            || DOLOMITE_MARGIN.getIsLocalOperator(_constants.solidAccount.owner, msg.sender),
+                || DOLOMITE_MARGIN.getIsLocalOperator(_constants.solidAccount.owner, msg.sender),
             _FILE,
             "Sender not operator",
             msg.sender
         );
 
-        if (_constants.expiry != 0) {
-            // check the expiration is valid; to get here we already know constants.expiry != 0
-            uint32 expiry = EXPIRY.getExpiry(_constants.liquidAccount, _constants.owedMarket);
+        if (_constants.expirationTimestamp != 0) {
+            // check the expiration is valid
+            uint32 expirationTimestamp = EXPIRY.getExpiry(_constants.liquidAccount, _constants.owedMarket);
             Require.that(
-                expiry == _constants.expiry,
+                expirationTimestamp == _constants.expirationTimestamp,
                 _FILE,
-                "Expiry mismatch",
-                expiry,
-                _constants.expiry
+                "Expiration timestamp mismatch",
+                expirationTimestamp,
+                _constants.expirationTimestamp
             );
         }
     }
@@ -257,15 +256,15 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
     internal
     view
     returns (
-        IDolomiteMargin.MonetaryValue memory,
-        IDolomiteMargin.MonetaryValue memory
+        IDolomiteMargin.MonetaryValue memory supplyValue,
+        IDolomiteMargin.MonetaryValue memory borrowValue
     )
     {
         return _getAccountValues(
             _marketInfos,
             _account,
             _marketIds,
-            /* _adjustForMarginPremiums = */ false // solium-disable-line indentation
+            /* _adjustForMarginPremiums = */ false
         );
     }
 
@@ -281,15 +280,15 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
     internal
     view
     returns (
-        IDolomiteMargin.MonetaryValue memory,
-        IDolomiteMargin.MonetaryValue memory
+        IDolomiteMargin.MonetaryValue memory supplyValue,
+        IDolomiteMargin.MonetaryValue memory borrowValue
     )
     {
         return _getAccountValues(
             _marketInfos,
             _account,
             _marketIds,
-            /* _adjustForMarginPremiums = */ true // solium-disable-line indentation
+            /* _adjustForMarginPremiums = */ true
         );
     }
 
@@ -304,7 +303,7 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
 
         uint256 counter = 0;
         MarketInfo[] memory marketInfos = new MarketInfo[](marketsLength);
-        for (uint256 i; i < marketBitmaps.length; ++i) {
+        for (uint256 i; i < marketBitmaps.length && counter != marketsLength; ++i) {
             uint256 bitmap = marketBitmaps[i];
             while (bitmap != 0) {
                 uint256 nextSetBit = BitsLib.getLeastSignificantBit(bitmap);
@@ -318,9 +317,6 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
 
                 // unset the set bit
                 bitmap = BitsLib.unsetBit(bitmap, nextSetBit);
-            }
-            if (counter == marketsLength) {
-                break;
             }
         }
 
@@ -435,16 +431,13 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
         uint256[] memory _marketIds,
         bool _adjustForMarginPremiums
     )
-    private
-    view
-    returns (
-        IDolomiteMargin.MonetaryValue memory,
-        IDolomiteMargin.MonetaryValue memory
-    )
+        private
+        view
+        returns (
+            IDolomiteMargin.MonetaryValue memory supplyValue,
+            IDolomiteMargin.MonetaryValue memory borrowValue
+        )
     {
-        IDolomiteMargin.MonetaryValue memory supplyValue;
-        IDolomiteMargin.MonetaryValue memory borrowValue;
-
         for (uint256 i; i < _marketIds.length; ++i) {
             IDolomiteMargin.Par memory par = DOLOMITE_MARGIN.getAccountPar(_account, _marketIds[i]);
             MarketInfo memory marketInfo = _binarySearch(_marketInfos, _marketIds[i]);
@@ -464,7 +457,6 @@ abstract contract BaseLiquidatorProxy is HasLiquidatorRegistry {
         return (supplyValue, borrowValue);
     }
 
-    // solium-disable-next-line security/no-assign-params
     function _addMarketsToBitmap(
         uint256[] memory _markets,
         uint256[] memory _bitmaps,

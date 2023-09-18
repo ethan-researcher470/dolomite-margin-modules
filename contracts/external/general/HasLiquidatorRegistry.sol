@@ -29,7 +29,7 @@ import { ILiquidatorAssetRegistry } from "../interfaces/ILiquidatorAssetRegistry
  *
  * Contract for storing and referring to the liquidator asset registry for whitelisting/handling liquidations
  */
-contract HasLiquidatorRegistry {
+abstract contract HasLiquidatorRegistry {
 
     // ============ Constants ============
 

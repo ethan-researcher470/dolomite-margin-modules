@@ -55,8 +55,9 @@ contract TestBitsLib {
     function BitsLibSetBit(uint256[] memory _bitmaps, uint256 _marketId)
     external
     pure
+    returns (uint256[] memory)
     {
-        BitsLib.setBit(_bitmaps, _marketId);
+        return BitsLib.setBit(_bitmaps, _marketId);
     }
 
     function BitsLibHasBit(uint256[] memory _bitmaps, uint256 _marketId)

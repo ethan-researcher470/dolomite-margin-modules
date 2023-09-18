@@ -49,10 +49,11 @@ library BitsLib {
     function setBit(
         uint256[] memory _bitmaps,
         uint256 _marketId
-    ) internal pure {
+    ) internal pure returns (uint256[] memory) {
         uint256 bucketIndex = _marketId / _MAX_UINT_BITS;
         uint256 indexFromRight = _marketId % _MAX_UINT_BITS;
         _bitmaps[bucketIndex] |= (_ONE << indexFromRight);
+        return _bitmaps;
     }
 
     function hasBit(
@@ -74,7 +75,9 @@ library BitsLib {
 
     // solium-disable security/no-assign-params
     function getLeastSignificantBit(uint256 _value) internal pure returns (uint256) {
-        // gas usage peaks at 350 per call
+        if (_value == 0) {
+            return 0;
+        }
 
         uint256 leastSignificantBit = 255;
 
