@@ -242,6 +242,7 @@ interface IIsolationModeTokenVaultV1 {
     )
     external payable;
 
+    // ==================== Does not modify balances ====================
 
     /**
      * @notice  Attempts to deposit assets into this vault from the vault's owner. Reverts if the caller is not the
