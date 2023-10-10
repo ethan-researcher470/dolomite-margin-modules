@@ -20,7 +20,6 @@
 
 pragma solidity ^0.8.9;
 
-import { IOARB } from "./IOARB.sol";
 import { IDolomiteRegistry } from "../IDolomiteRegistry.sol";
 
 
@@ -126,11 +125,11 @@ interface IEmitterMultipleRewardTokens {
     function ownerSetPool(uint256 _marketId, uint256 _allocPoint) external;
 
     /**
-     * @notice  Updates the oARBPerSecond
+     * @notice  Updates the rewardTokenPerSecond
      *
-     * @param  _oARBPerSecond   The new oARBPerSecond value
+     * @param  _rewardTokenPerSecond    The new rewardTokenPerSecond value
      */
-    function ownerSetOARBPerSecond(uint256 _oARBPerSecond) external;
+    function ownerSetRewardTokenPerSecond(uint256 _rewardTokenPerSecond) external;
 
     // =================================================
     // ================= View Functions ================
@@ -138,7 +137,7 @@ interface IEmitterMultipleRewardTokens {
 
     function DOLOMITE_REGISTRY() external view returns (IDolomiteRegistry);
 
-    function oARBPerSecond() external view returns (uint256);
+    function rewardTokenPerSecond() external view returns (uint256);
 
     // @follow-up Do you know what to do here?
     // function userInfo(uint256 _marketId, uint256 _accountHash) external view returns (UserInfo memory);

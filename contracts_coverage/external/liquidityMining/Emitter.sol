@@ -31,7 +31,6 @@ import { IOARB } from "../interfaces/liquidityMining/IOARB.sol";
 import { AccountActionLib } from "../lib/AccountActionLib.sol";
 import { AccountBalanceLib } from "../lib/AccountBalanceLib.sol";
 
-import "hardhat/console.sol";
 
 /**
  * @title   Emitter
