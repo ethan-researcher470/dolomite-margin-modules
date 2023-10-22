@@ -21,6 +21,7 @@
 pragma solidity ^0.8.9;
 
 import { IGmxV2Registry } from "./IGmxV2Registry.sol";
+import { IWETH } from "../../../protocol/interfaces/IWETH.sol";
 
 
 /**
@@ -44,7 +45,11 @@ interface IGmxV2IsolationModeTraderBase {
 
     function callbackGasLimit() external view returns (uint256);
 
+    function callbackGasLimit() external view returns (uint256);
+
     function isHandler(address _handler) external view returns (bool);
 
     function GMX_REGISTRY_V2() external view returns (IGmxV2Registry);
+
+    function WETH() external view returns (IWETH);
 }
