@@ -20,8 +20,8 @@
 
 pragma solidity ^0.8.9;
 
+import { GmxV2IsolationModeUnwrapperTraderV2 } from "../external/gmxV2/GmxV2IsolationModeUnwrapperTraderV2.sol";
 import { SafeDelegateCallLib } from "../external/lib/SafeDelegateCallLib.sol";
-import { GmxV2IsolationModeUnwrapperTraderV2 } from "../external/gmxV2/GmxV2IsolationModeUnwrapperTraderV2.sol"; // solhint-disable-line max-line-length
 
 
 /**
