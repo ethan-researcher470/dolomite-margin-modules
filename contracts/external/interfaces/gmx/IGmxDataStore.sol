@@ -20,6 +20,8 @@
 
 pragma solidity ^0.8.9;
 
+import { IGmxRoleStore } from "./IGmxRoleStore.sol";
+
 
 /**
  * @title   IGmxDataStore
@@ -29,5 +31,9 @@ pragma solidity ^0.8.9;
  */
 interface IGmxDataStore {
 
+    function setUint(bytes32 _key, uint256 _value) external returns (uint256);
+
     function getUint(bytes32 _key) external view returns (uint256);
+
+    function roleStore() external view returns (IGmxRoleStore);
 }
