@@ -70,8 +70,8 @@ contract GMXIsolationModeUnwrapperTraderV2 is IsolationModeUnwrapperTraderV2 {
     function _exchangeUnderlyingTokenToOutputToken(
         address,
         address,
-        address _outputToken,
-        uint256 _minOutputAmount,
+        address,
+        uint256,
         address,
         uint256 _inputAmount,
         bytes memory
@@ -79,7 +79,6 @@ contract GMXIsolationModeUnwrapperTraderV2 is IsolationModeUnwrapperTraderV2 {
     internal
     override
     returns (uint256) {
-        // @todo Account action lib deposit into user's account. Maybe
         return _inputAmount;
     }
 
