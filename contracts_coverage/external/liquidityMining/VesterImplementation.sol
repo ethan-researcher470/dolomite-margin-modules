@@ -42,7 +42,7 @@ import { AccountBalanceLib } from "../lib/AccountBalanceLib.sol";
  * @title   VesterImplementation
  * @author  Dolomite
  *
- * An implementation of the IVester interface that allows users to buy ARB at a discount if they vest ARB and oARB for a
+ * An implementation of the IVesterV1.sol interface that allows users to buy ARB at a discount if they vest ARB and oARB for a
  * certain amount of time
  */
 contract VesterImplementation is
