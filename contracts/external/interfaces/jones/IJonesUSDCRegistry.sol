@@ -22,6 +22,7 @@ pragma solidity ^0.8.9;
 
 import { IJonesGLPAdapter } from "./IJonesGLPAdapter.sol";
 import { IJonesGLPVaultRouter } from "./IJonesGLPVaultRouter.sol";
+import { IJonesUSDCFarm } from "./IJonesUSDCFarm.sol";
 import { IJonesWhitelistController } from "./IJonesWhitelistController.sol";
 import { IBaseRegistry } from "../IBaseRegistry.sol";
 import { IERC4626 } from "../IERC4626.sol";
@@ -46,6 +47,7 @@ interface IJonesUSDCRegistry is IBaseRegistry {
     event JUSDCSet(address indexed _jUSDC);
     event UnwrapperTraderForLiquidationSet(address indexed _unwrapperTraderForLiquidation);
     event UnwrapperTraderForZapSet(address indexed _unwrapperTraderForZap);
+    event JUSDCFarmSet(address indexed _jUSDCFarm);
 
     // ========================================================
     // =================== Admin Functions ====================
@@ -70,6 +72,8 @@ interface IJonesUSDCRegistry is IBaseRegistry {
 
     function ownerSetUnwrapperTraderForZap(address _unwrapperTraderForZap) external;
 
+    function ownerSetJUSDCFarm(address _jUSDCFarm) external;
+
     // ========================================================
     // =================== Getter Functions ===================
     // ========================================================
@@ -87,4 +91,6 @@ interface IJonesUSDCRegistry is IBaseRegistry {
     function unwrapperTraderForLiquidation() external view returns (address);
 
     function unwrapperTraderForZap() external view returns (address);
+
+    function jUSDCFarm() external view returns (IJonesUSDCFarm);
 }
