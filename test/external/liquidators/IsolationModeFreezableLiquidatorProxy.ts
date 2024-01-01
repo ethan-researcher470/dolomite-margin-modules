@@ -366,8 +366,6 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
           || state === FinishState.Liquidated
           || state === FinishState.Expired
         ) {
-          console.log(withdrawal);
-          console.log(withdrawal.inputAmount.toString());
           expect(withdrawal.key).to.eq(BYTES_ZERO);
           expect(withdrawal.vault).to.eq(ZERO_ADDRESS);
           expect(withdrawal.accountNumber).to.eq(ZERO_BI);
@@ -530,6 +528,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
 
     async function performLiquidationAndCheckState(
       vaultErc20Balance: BigNumber,
+      executeTransferForOtherAccount: boolean,
       isFrozen: boolean,
     ) {
       // Give the contract the WETH needed to complete the exchange
@@ -546,8 +545,8 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
         ? UnwrapperTradeType.FromDeposit
         : UnwrapperTradeType.FromWithdrawal);
       const liquidationData = ethers.utils.defaultAbiCoder.encode(
-        ['uint8[]', 'bytes32[]'],
-        [tradeTypes, allKeys],
+        ['uint8[]', 'bytes32[]', 'bool'],
+        [tradeTypes, allKeys, executeTransferForOtherAccount],
       );
       const withdrawals = await Promise.all(withdrawalKeys.map(key => unwrapper.getWithdrawalInfo(key)));
       const deposit = depositKey ? await wrapper.getDepositInfo(depositKey) : undefined;
@@ -621,7 +620,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
       expect(supplyValue.value.mul(ONE_ETH_BI).div(borrowValue.value)).to.be.gt(ONE_ETH_BI.mul(115).div(100));
     });
 
-    it.only('should work normally for underwater account that must be liquidated', async () => {
+    it('should work normally for underwater account that must be liquidated', async () => {
       await setupBalances(borrowAccountNumber);
       await liquidatorProxy.prepareForLiquidation(
         liquidAccount,
@@ -640,7 +639,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
       });
       await checkStateAfterUnwrapping(borrowAccountNumber, FinishState.WithdrawalFailed);
 
-      await performLiquidationAndCheckState(amountWei, false);
+      await performLiquidationAndCheckState(amountWei, true, false);
     });
 
     it('should work normally for underwater account when vault is frozen', async () => {
@@ -678,7 +677,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
       withdrawalKeys[0] = withdrawalKeys.pop()!;
       await checkStateAfterUnwrapping(borrowAccountNumber, FinishState.WithdrawalFailed, ZERO_BI);
 
-      await performLiquidationAndCheckState(ZERO_BI, true);
+      await performLiquidationAndCheckState(ZERO_BI, true, true);
     });
 
     it('should work normally for expired account (same expired market as unwind)', async () => {
@@ -734,7 +733,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
       });
       await checkStateAfterUnwrapping(borrowAccountNumber, FinishState.WithdrawalFailed);
 
-      await performLiquidationAndCheckState(amountWei, false);
+      await performLiquidationAndCheckState(amountWei, true, false);
     });
 
     it('should work for underwater account when there is already a pending withdrawal', async () => {
@@ -766,7 +765,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
       });
       await checkStateAfterUnwrapping(borrowAccountNumber, FinishState.WithdrawalFailed);
 
-      await performLiquidationAndCheckState(amountWei, false);
+      await performLiquidationAndCheckState(amountWei, true, false);
     });
 
     it('should fail when liquid account is not a valid vault', async () => {
@@ -940,7 +939,7 @@ describe('IsolationModeFreezableLiquidatorProxy', () => {
       withdrawalKeys.push((await eventEmitter.queryFilter(filter, result.blockNumber))[0].args.key);
 
       await expectThrow(
-        performLiquidationAndCheckState(amountWei, false),
+        performLiquidationAndCheckState(amountWei, true, false),
         'AsyncIsolationModeUnwrapperImpl: All trades must be retryable',
       );
     });
