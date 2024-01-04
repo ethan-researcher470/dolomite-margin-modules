@@ -12,7 +12,7 @@ import {
 
 /**
  * This script encodes the following transactions:
- * - Revokes confirmations on old transactions that will not be executed any more.
+ * - Revokes confirmations on old transactions that will not be executed anymore.
  */
 async function main(): Promise<DenJsonUpload> {
   const network = await getAndCheckSpecificNetwork(Network.ArbitrumOne);
@@ -25,7 +25,7 @@ async function main(): Promise<DenJsonUpload> {
     const id = startId + i;
 
     const transaction = await core.delayedMultiSig.transactions(id);
-    if (transaction.executed) {
+    if (transaction[3] || typeof transaction[3] !== 'boolean') {
       return Promise.reject(new Error(`Transaction was executed: ${id}`));
     }
 
