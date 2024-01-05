@@ -142,9 +142,9 @@ async function main(): Promise<DenJsonUpload> {
   );
   const jonesUsdcUserVaultImplementationAddress = await deployContractAndSave(
     Number(core.config.network),
-    'JonesUSDCIsolationModeTokenVaultV1',
+    'JonesUSDCIsolationModeTokenVaultV2',
     [],
-    'JonesUSDCIsolationModeTokenVaultV4',
+    'JonesUSDCIsolationModeTokenVaultV5',
     libraries,
   );
   const ptGlpUserVaultImplementationAddress = await deployContractAndSave(
