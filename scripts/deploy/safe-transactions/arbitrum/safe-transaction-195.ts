@@ -11,7 +11,7 @@ import {
 
 /**
  * This script encodes the following transactions:
- * - Executes #167 and #168
+ * - Deploys a new jUSDC Token Vault to handle auto staking if jUSDC deposit incentives are disabled
  */
 async function main(): Promise<DenJsonUpload> {
   const network = await getAndCheckSpecificNetwork(Network.ArbitrumOne);
