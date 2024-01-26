@@ -49,6 +49,7 @@ contract TestChainlinkAutomationPriceOracle is ChainlinkAutomationPriceOracle {
     }
 
     function getPrice(address /* _token */) external view returns (IDolomiteStructs.MonetaryPrice memory) {
+        _checkIsPriceExpired();
         return IDolomiteStructs.MonetaryPrice({
             value: _getCurrentPrice()
         });
