@@ -22,7 +22,7 @@ async function main(): Promise<DenJsonUpload> {
     core.config.networkNumber,
     'GMXIsolationModeTokenVaultV1',
     [],
-    'GMXIsolationModeTokenVaultV5',
+    'GMXIsolationModeTokenVaultV6',
     core.tokenVaultActionsLibraries,
   );
 
