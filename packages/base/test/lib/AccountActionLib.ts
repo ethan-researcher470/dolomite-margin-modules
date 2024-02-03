@@ -19,7 +19,8 @@ import {
   expectThrowBalanceFlagError,
   expectWalletBalance,
 } from '../utils/assertions';
-import { CoreProtocol, getDefaultCoreProtocolConfig, setupCoreProtocol, setupTestMarket } from '../utils/setup';
+import { CoreProtocolArbitrumOne } from '../utils/core-protocol';
+import { getDefaultCoreProtocolConfig, setupCoreProtocol, setupTestMarket } from '../utils/setup';
 
 const amountWei = BigNumber.from('200000000');
 const amountWeiBig = BigNumber.from('500000000');
@@ -35,7 +36,7 @@ const defaultAmountStruct = {
 describe('AccountActionLib', () => {
   let snapshotId: string;
 
-  let core: CoreProtocol;
+  let core: CoreProtocolArbitrumOne;
   let testLib: TestAccountActionLib;
   let underlyingToken: CustomTestToken;
   let underlyingMarketId: BigNumber;
@@ -399,7 +400,7 @@ describe('AccountActionLib', () => {
       const callData = '0x123321';
       const callAction = await testLib.connect(core.hhUser1).encodeCallAction(
         accountId,
-        core.dolomiteAmmRouterProxy.address,
+        core.expiry.address,
         callData,
       );
       expect(callAction.actionType).to.eq(ActionType.Call);
@@ -407,7 +408,7 @@ describe('AccountActionLib', () => {
       expectAssetAmountToEq(callAction.amount, defaultAmountStruct);
       expect(callAction.primaryMarketId).to.eq(ZERO_BI);
       expect(callAction.secondaryMarketId).to.eq(ZERO_BI);
-      expect(callAction.otherAddress).to.eq(core.dolomiteAmmRouterProxy.address);
+      expect(callAction.otherAddress).to.eq(core.expiry.address);
       expect(callAction.otherAccountId).to.eq(ZERO_BI);
       expect(callAction.data).to.eq(callData);
     });
@@ -554,25 +555,26 @@ describe('AccountActionLib', () => {
   });
 
   describe('#encodeInternalTradeAction', () => {
+    // TODO: test on zkEVM / Base
     it('should work normally', async () => {
       const fromAccountId = '1';
       const toAccountId = '9';
       const primaryMarketId = underlyingMarketId;
       const secondaryMarketId = otherMarketId;
       const amountInWei = amountWei;
-      const amountOutWei = amountWeiBig;
       const callData = ethers.utils.defaultAbiCoder.encode(
         ['uint256'],
-        [amountOutWei],
+        [amountWeiBig],
       );
       const tradeAction = await testLib.connect(core.hhUser1).encodeInternalTradeAction(
         fromAccountId,
         toAccountId,
         primaryMarketId,
         secondaryMarketId,
-        core.dolomiteAmmRouterProxy.address,
+        core.expiry.address,
         amountInWei,
-        amountOutWei,
+        true,
+        BYTES_EMPTY,
       );
       expect(tradeAction.actionType).to.eq(ActionType.Trade);
       expect(tradeAction.accountId).to.eq(fromAccountId);
@@ -584,7 +586,7 @@ describe('AccountActionLib', () => {
       });
       expect(tradeAction.primaryMarketId).to.eq(primaryMarketId);
       expect(tradeAction.secondaryMarketId).to.eq(secondaryMarketId);
-      expect(tradeAction.otherAddress).to.eq(core.dolomiteAmmRouterProxy.address);
+      expect(tradeAction.otherAddress).to.eq(core.expiry.address);
       expect(tradeAction.otherAccountId).to.eq(toAccountId);
       expect(tradeAction.data).to.eq(callData);
     });
@@ -635,7 +637,7 @@ describe('AccountActionLib', () => {
         fromAccountId,
         primaryMarketId,
         secondaryMarketId,
-        core.dolomiteAmmRouterProxy.address,
+        core.expiry.address,
         amountInWei,
         amountOutMinWei,
         BYTES_EMPTY,
@@ -650,7 +652,7 @@ describe('AccountActionLib', () => {
       });
       expect(tradeAction.primaryMarketId).to.eq(primaryMarketId);
       expect(tradeAction.secondaryMarketId).to.eq(secondaryMarketId);
-      expect(tradeAction.otherAddress).to.eq(core.dolomiteAmmRouterProxy.address);
+      expect(tradeAction.otherAddress).to.eq(core.expiry.address);
       expect(tradeAction.otherAccountId).to.eq(0);
       expect(tradeAction.data).to.eq(callData);
     });
@@ -669,7 +671,7 @@ describe('AccountActionLib', () => {
         fromAccountId,
         primaryMarketId,
         secondaryMarketId,
-        core.dolomiteAmmRouterProxy.address,
+        core.expiry.address,
         amountInWei,
         amountOutMinWei,
         BYTES_EMPTY,
@@ -684,7 +686,7 @@ describe('AccountActionLib', () => {
       });
       expect(tradeAction.primaryMarketId).to.eq(primaryMarketId);
       expect(tradeAction.secondaryMarketId).to.eq(secondaryMarketId);
-      expect(tradeAction.otherAddress).to.eq(core.dolomiteAmmRouterProxy.address);
+      expect(tradeAction.otherAddress).to.eq(core.expiry.address);
       expect(tradeAction.otherAccountId).to.eq(0);
       expect(tradeAction.data).to.eq(callData);
     });
