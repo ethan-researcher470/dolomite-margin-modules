@@ -20,7 +20,7 @@
 pragma solidity ^0.8.9;
 
 import { IDolomitePriceOracle } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomitePriceOracle.sol"; // solhint-disable-line max-line-length
-import { IChainlinkPriceOracleV2 } from "./IChainlinkPriceOracleV2.sol";
+import { IChainlinkPriceOracleV3 } from "./IChainlinkPriceOracleV3.sol";
 
 
 /**
@@ -35,7 +35,8 @@ interface IOracleAggregator is IDolomitePriceOracle {
 
     event TokenInsertedOrUpdated(
         address indexed token,
-        address indexed oracle
+        address indexed oracle,
+        address indexed tokenPair
     );
 
     // ============ Admin Functions ============
@@ -48,7 +49,8 @@ interface IOracleAggregator is IDolomitePriceOracle {
      */
     function ownerInsertOrUpdateOracle(
         address _token,
-        address _oracle
+        address _oracle,
+        address _tokenPair
     )
     external;
 
@@ -59,5 +61,12 @@ interface IOracleAggregator is IDolomitePriceOracle {
      * @param  _token  The token whose oracle should be retrieved
      * @return         The oracle that corresponds with this token
      */
-    function getOracleByToken(address _token) external view returns (IChainlinkPriceOracleV2);
+    function getOracleByToken(address _token) external view returns (IChainlinkPriceOracleV3);
+
+    /**
+     *
+     * @param  _token  The token whose oracle should be retrieved
+     * @return         The tokenPair that corresponds with this token
+     */
+    function getTokenPairByToken(address _token) external view returns (address);
 }
