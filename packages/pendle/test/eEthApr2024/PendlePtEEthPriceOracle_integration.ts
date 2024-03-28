@@ -25,7 +25,12 @@ import {
   createPendlePtIsolationModeVaultFactory,
   createPendleRegistry,
 } from '../pendle-ecosystem-utils';
-import { ChainlinkPriceOracleV2, ChainlinkPriceOracleV2__factory, RedstonePriceOracleV2, RedstonePriceOracleV2__factory } from 'packages/oracles/src/types';
+import {
+  ChainlinkPriceOracleV2,
+  ChainlinkPriceOracleV2__factory,
+  RedstonePriceOracleV2,
+  RedstonePriceOracleV2__factory
+} from 'packages/oracles/src/types';
 import { getChainlinkPriceOracleV2ConstructorParamsFromOldPriceOracle, getRedstonePriceOracleV2ConstructorParams } from 'packages/oracles/src/oracles-constructors';
 import axios from 'axios';
 import { parseEther } from 'ethers/lib/utils';
@@ -38,7 +43,6 @@ describe('PendlePtEEthApr2024PriceOracle_integration', () => {
   let pendleRegistry: PendleRegistry;
   let factory: PendlePtIsolationModeVaultFactory;
   let underlyingToken: IERC20;
-  let apiAmountOut: BigNumber;
 
   before(async () => {
     core = await setupCoreProtocol({
@@ -102,26 +106,6 @@ describe('PendlePtEEthApr2024PriceOracle_integration', () => {
     await setupTestMarket(core, factory, true, ptOracle);
     await ptOracle.connect(core.governance).ownerSetDeductionCoefficient(parseEther('.001'));
 
-    const BASE_URL = 'https://api-v2.pendle.finance/sdk/api/v1';
-    const data = await axios.get(`${BASE_URL}/swapExactPtForToken`, {
-      params: {
-        chainId: Network.ArbitrumOne.toString(),
-        receiverAddr: core.hhUser1.address.toLowerCase(),
-        marketAddr: core.pendleEcosystem.weEthApr2024.ptWeEthMarket.address,
-        amountPtIn: ONE_ETH_BI.toString(),
-        tokenOutAddr: ADDRESS_ZERO,
-        syTokenOutAddr: core.tokens.weEth.address,
-        slippage: '0.0001',
-      },
-    })
-      .then(result => result.data)
-      .catch(e => {
-        console.log(e);
-        return Promise.reject(e);
-      });
-    console.log(data);
-    apiAmountOut = BigNumber.from(data.data.amountTokenOut).mul((await core.dolomiteMargin.getMarketPrice(0)).value);
-
     snapshotId = await snapshot();
   });
 
@@ -140,6 +124,27 @@ describe('PendlePtEEthApr2024PriceOracle_integration', () => {
 
   describe('#getPrice', () => {
     it('returns the correct value under normal conditions for the dptToken', async () => {
+      const BASE_URL = 'https://api-v2.pendle.finance/sdk/api/v1';
+      const data = await axios.get(`${BASE_URL}/swapExactPtForToken`, {
+        params: {
+          chainId: Network.ArbitrumOne.toString(),
+          receiverAddr: core.hhUser1.address.toLowerCase(),
+          marketAddr: core.pendleEcosystem.weEthApr2024.ptWeEthMarket.address,
+          amountPtIn: ONE_ETH_BI.toString(),
+          tokenOutAddr: ADDRESS_ZERO,
+          syTokenOutAddr: core.tokens.weEth.address,
+          slippage: '0.0001',
+        },
+      })
+      .then(result => result.data)
+      .catch(e => {
+        console.log(e);
+        return Promise.reject(e);
+      });
+      const apiAmountOut = BigNumber.from(data.data.amountTokenOut).mul(
+        (await core.dolomiteMargin.getMarketPrice(0)).value
+      );
+
       if (process.env.COVERAGE === 'true') {
         return;
       }
