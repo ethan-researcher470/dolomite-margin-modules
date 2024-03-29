@@ -18,8 +18,9 @@ import getScriptName from '../../../utils/get-script-name';
 
 /**
  * This script encodes the following transactions:
- * - Deploys new unwrapper / wrapper contracts for PT-wstETH (Jun 2024)
- * - Deploys new unwrapper / wrapper contracts for PT-wstETH (Jun 2025)
+ * - Deploys new GMX V2 library and ActionsImpl library
+ * - Deploys a new Token Vault for each GM token
+ * - Allows ownerSetUserVaultImplementation and upgradeTo to be called on the delayed multi sig immediately
  */
 async function main(): Promise<DryRunOutput<Network.ArbitrumOne>> {
   const network = await getAndCheckSpecificNetwork(Network.ArbitrumOne);
