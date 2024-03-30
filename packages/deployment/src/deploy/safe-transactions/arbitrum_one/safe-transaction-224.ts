@@ -65,7 +65,6 @@ async function main(): Promise<DryRunOutput<Network.ArbitrumOne>> {
     core.gmxEcosystemV2.live.gmEth.wrapperProxy,
     core.gmxEcosystemV2.live.gmLink.wrapperProxy,
   ];
-  const marketIds = await Promise.all(factories.map(f => core.dolomiteMargin.getMarketIdByTokenAddress(f.address)));
 
   const transactions: EncodedTransaction[] = [];
 
