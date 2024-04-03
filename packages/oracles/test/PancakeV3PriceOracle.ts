@@ -133,7 +133,7 @@ describe('PancakeV3PriceOracle', () => {
       expect(await oracle.TOKEN_DECIMALS_FACTOR()).to.eq(parseEther('1'));
       expect(await oracle.DOLOMITE_MARGIN()).to.eq(core.dolomiteMargin.address);
       expect(await oracle.observationInterval()).to.eq(FIFTEEN_MINUTES);
-      expect(await oracle.pair()).to.eq(CAKE_USDC_PAIR);
+      expect(await oracle.PAIR()).to.eq(CAKE_USDC_PAIR);
     });
   });
 
@@ -143,7 +143,7 @@ describe('PancakeV3PriceOracle', () => {
       expect(price.value).to.eq(CAKE_PRICE_USDC_POOL);
     });
 
-    // Using USDT and WETH pool to test with token0 as output token
+    // Using MATIC and WETH pool to test with token0 as output token
     it('should work normally when output token is token0', async () => {
       const otherOracle = await createContractWithAbi<PancakeV3PriceOracle>(
         PancakeV3PriceOracle__factory.abi,
