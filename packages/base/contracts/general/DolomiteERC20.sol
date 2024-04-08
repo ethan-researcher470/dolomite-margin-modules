@@ -153,6 +153,10 @@ contract DolomiteERC20 is IDolomiteERC20, OnlyDolomiteMargin {
         return _DECIMALS;
     }
 
+    function isValidReceiver(address _receiver) public view returns (bool) {
+        return _validReceivers[_receiver];
+    }
+
     /**
      * @dev See {IERC20-totalSupply}.
      */
