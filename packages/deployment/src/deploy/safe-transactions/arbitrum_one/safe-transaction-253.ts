@@ -139,7 +139,7 @@ async function main(): Promise<DryRunOutput<Network.ArbitrumOne>> {
         'dolomiteMigrator must be set on Dolomite Registry',
       );
 
-      const transformerStruct = await dolomiteMigrator.marketIdsToTransformer(
+      const transformerStruct = await dolomiteMigrator.getTransformerByMarketIds(
         core.marketIds.dPtGlpMar2024,
         core.marketIds.dfsGlp,
       );
