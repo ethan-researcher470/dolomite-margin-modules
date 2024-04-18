@@ -261,7 +261,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#initiateUnwrapping', () => {
     it('should work normally', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -312,7 +312,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if user is underwater', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -368,7 +368,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if output token is invalid', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -394,7 +394,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if input amount is 0', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -420,7 +420,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if execution fee is too big', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -446,7 +446,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if vault attempts to over withdraw', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await expectThrow(
         vault.initiateUnwrapping(
@@ -676,7 +676,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#cancelWithdrawal', () => {
     it('should work normally', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await expectProtocolBalance(core, vault.address, defaultAccountNumber, marketId, amountWei);
 
@@ -712,7 +712,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if a user attempts to cancel withdrawal initiated via liquidation', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await expectProtocolBalance(core, vault.address, defaultAccountNumber, marketId, amountWei);
 
@@ -744,7 +744,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if a user attempts to cancel another users withdrawal', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await expectProtocolBalance(core, vault.address, defaultAccountNumber, marketId, amountWei);
 
@@ -785,7 +785,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#executeDepositIntoVault', () => {
     it('should work normally', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
 
       await expectProtocolBalance(core, core.hhUser1.address, defaultAccountNumber, marketId, ZERO_BI);
@@ -815,7 +815,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#executeWithdrawalFromVault', () => {
     it('should work normally', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.withdrawFromVaultForDolomiteMargin(defaultAccountNumber, amountWei);
 
@@ -847,7 +847,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#openBorrowPosition', () => {
     it('should work normally', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -881,7 +881,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if execution fee already paid', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -907,7 +907,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#transferIntoPositionWithUnderlyingToken', () => {
     it('should work normally once position is open', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1033,7 +1033,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should fail if user is underwater and attempting to initiate wrapping', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1377,7 +1377,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#transferFromPositionWithUnderlyingToken', () => {
     it('should refund execution fee when position is closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1399,7 +1399,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should not refund execution fee when position is not closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1422,7 +1422,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#transferFromPositionWithOtherToken', () => {
     it('should refund execution fee when position is closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1458,7 +1458,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should not refund execution fee when position is not closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1493,7 +1493,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#closeBorrowPositionWithUnderlyingVaultToken', () => {
     it('should refund execution fee when position is closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1511,7 +1511,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should not refund execution fee when position is not closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1536,7 +1536,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
 
   describe('#closeBorrowPositionWithOtherTokens', () => {
     it('should refund execution fee when position is closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
@@ -1569,7 +1569,7 @@ describe('GmxV2IsolationModeTokenVaultV1', () => {
     });
 
     it('should not refund execution fee when position is not closed', async () => {
-      await setupGMBalance(core, core.hhUser1, amountWei, vault);
+      await setupGMBalance(core, underlyingToken, core.hhUser1, amountWei, vault);
       await vault.depositIntoVaultForDolomiteMargin(defaultAccountNumber, amountWei);
       await vault.openBorrowPosition(
         defaultAccountNumber,
