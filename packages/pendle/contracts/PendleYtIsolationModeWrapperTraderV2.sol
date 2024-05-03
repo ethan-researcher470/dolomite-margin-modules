@@ -80,7 +80,7 @@ contract PendleYtIsolationModeWrapperTraderV2 is IsolationModeWrapperTraderV2 {
         address,
         address,
         uint256 _minOutputAmount,
-        address _inputToken,
+        address,
         uint256 _inputAmount,
         bytes memory _extraOrderData
     )
