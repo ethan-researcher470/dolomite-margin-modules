@@ -78,7 +78,7 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
     external
     onlyDolomiteMargin(msg.sender)
     returns (uint256) {
-        ERC20Lib.resetAllowanceIfNeededAndApprove(IERC20(_inputToken), address(OKX_AGGREGATOR), _inputAmount);
+        ERC20Lib.resetAllowanceIfNeededAndApprove(IERC20(_inputToken), address(OKX_TRANSFER_PROXY), _inputAmount);
 
         (
             uint256 minAmountOutWei,
@@ -133,8 +133,14 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 _okxCallData,
                 (uint256, IOkxAggregator.PMMBaseRequest, IOkxAggregator.PMMSwapRequest)
             );
-            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(baseRequest.fromTokenAmount, _inputAmount, baseRequest.minReturnAmount);
+
+            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(
+                baseRequest.fromTokenAmount,
+                _inputAmount,
+                baseRequest.minReturnAmount
+            );
             baseRequest.fromTokenAmount = _inputAmount;
+
             OKX_AGGREGATOR.PMMV2Swap(orderId, baseRequest, request);
         } else if (_okxFunctionSelector == PMMV2_SWAP_BY_INVEST_SELECTOR) {
             (
@@ -145,8 +151,14 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 _okxCallData,
                 (address, IOkxAggregator.PMMBaseRequest, IOkxAggregator.PMMSwapRequest)
             );
-            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(baseRequest.fromTokenAmount, _inputAmount, baseRequest.minReturnAmount);
+
+            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(
+                baseRequest.fromTokenAmount,
+                _inputAmount,
+                baseRequest.minReturnAmount
+            );
             baseRequest.fromTokenAmount = _inputAmount;
+
             OKX_AGGREGATOR.PMMV2SwapByInvest(receiver, baseRequest, request);
         } else if (_okxFunctionSelector == SMART_SWAP_BY_INVEST_SELECTOR) {
             (
@@ -157,10 +169,25 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 address to
             ) = abi.decode(
                 _okxCallData,
-                (IOkxAggregator.DexBaseRequest, uint256[], IOkxAggregator.DexRouterPath[][], IOkxAggregator.PMMSwapRequest[], address)
+                (
+                    IOkxAggregator.DexBaseRequest,
+                    uint256[],
+                    IOkxAggregator.DexRouterPath[][],
+                    IOkxAggregator.PMMSwapRequest[],
+                    address
+                )
             );
-            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(baseRequest.fromTokenAmount, _inputAmount, baseRequest.minReturnAmount);
-            baseRequest.fromTokenAmount = _inputAmount;
+
+            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(
+                baseRequest.fromTokenAmount,
+                _inputAmount,
+                baseRequest.minReturnAmount
+            );
+            (baseRequest.fromTokenAmount, batchesAmount) = _getScaledBatchAmounts(
+                baseRequest.fromTokenAmount,
+                _inputAmount, batchesAmount
+            );
+
             OKX_AGGREGATOR.smartSwapByInvest(baseRequest, batchesAmount, batches, extraData, to);
         } else if (_okxFunctionSelector == SMART_SWAP_BY_ORDER_ID_SELECTOR) {
             (
@@ -171,10 +198,25 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 IOkxAggregator.PMMSwapRequest[] memory extraData
             ) = abi.decode(
                 _okxCallData,
-                (uint256, IOkxAggregator.DexBaseRequest, uint256[], IOkxAggregator.DexRouterPath[][], IOkxAggregator.PMMSwapRequest[])
+                (
+                    uint256,
+                    IOkxAggregator.DexBaseRequest,
+                    uint256[],
+                    IOkxAggregator.DexRouterPath[][],
+                    IOkxAggregator.PMMSwapRequest[]
+                )
             );
-            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(baseRequest.fromTokenAmount, _inputAmount, baseRequest.minReturnAmount);
-            baseRequest.fromTokenAmount = _inputAmount;
+
+            baseRequest.minReturnAmount = _getScaledExpectedOutputAmount(
+                baseRequest.fromTokenAmount,
+                _inputAmount,
+                baseRequest.minReturnAmount
+            );
+            (baseRequest.fromTokenAmount, batchesAmount) = _getScaledBatchAmounts(
+                baseRequest.fromTokenAmount,
+                _inputAmount, batchesAmount
+            );
+
             OKX_AGGREGATOR.smartSwapByOrderId(orderId, baseRequest, batchesAmount, batches, extraData);
         } else if (_okxFunctionSelector == UNISWAP_V3_SWAP_TO_SELECTOR) {
             (
@@ -186,8 +228,10 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 _okxCallData,
                 (uint256, uint256, uint256, uint256[])
             );
+
             minReturn = _getScaledExpectedOutputAmount(amount, _inputAmount, minReturn);
             amount = _inputAmount;
+
             OKX_AGGREGATOR.uniswapV3SwapTo(recipient, amount, minReturn, pools);
         } else if (_okxFunctionSelector == UNXSWAP_BY_ORDER_ID_SELECTOR) {
             (
@@ -199,8 +243,10 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 _okxCallData,
                 (uint256, uint256, uint256, bytes32[])
             );
+
             minReturn = _getScaledExpectedOutputAmount(amount, _inputAmount, minReturn);
             amount = _inputAmount;
+
             OKX_AGGREGATOR.unxswapByOrderId(srcToken, amount, minReturn, pools);
         } else {
             revert(string(abi.encodePacked(
@@ -210,5 +256,25 @@ contract OkxAggregatorTrader is AggregatorTraderBase {
                 ">"
             )));
         }
+    }
+
+    function _getScaledBatchAmounts(
+        uint256 _fromTokenAmount,
+        uint256 _actualInputAmount,
+        uint256[] memory _batches
+    ) internal pure returns (uint256, uint256[] memory) {
+        // @follow-up How do we want to handle rounding errors?
+        if (_actualInputAmount > _fromTokenAmount) {
+            uint256 diff = _actualInputAmount - _fromTokenAmount;
+            for (uint256 i; i < _batches.length; i++) {
+                _batches[i] += diff * _batches[i] / _fromTokenAmount;
+            }
+        } else if (_actualInputAmount < _fromTokenAmount) {
+            uint256 diff = _fromTokenAmount - _actualInputAmount;
+            for (uint256 i; i < _batches.length; i++) {
+                _batches[i] -= diff * _batches[i] / _fromTokenAmount;
+            }
+        }
+        return (_actualInputAmount, _batches);
     }
 }
