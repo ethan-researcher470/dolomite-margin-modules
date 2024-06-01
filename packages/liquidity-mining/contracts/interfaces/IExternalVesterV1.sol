@@ -252,7 +252,7 @@ interface IExternalVesterV1 {
      * @return The amount of REWARD_TOKENS tokens that have been donated by the admin to the oToken program for vesting.
      *          This does not include interest.
      */
-    function pushedTokens() public view returns (uint256);
+    function pushedTokens() external view returns (uint256);
 
     /**
      * @return The address that discount calculator contract

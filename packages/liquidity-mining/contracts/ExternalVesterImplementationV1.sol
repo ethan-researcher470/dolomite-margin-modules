@@ -21,6 +21,7 @@ pragma solidity ^0.8.9;
 
 import { OnlyDolomiteMargin } from "@dolomite-exchange/modules-base/contracts/helpers/OnlyDolomiteMargin.sol";
 import { ProxyContractHelpers } from "@dolomite-exchange/modules-base/contracts/helpers/ProxyContractHelpers.sol";
+import { ReentrancyGuardUpgradeable } from "@dolomite-exchange/modules-base/contracts/helpers/ReentrancyGuardUpgradeable.sol"; // solhint-disable-line max-line-length
 import { IDolomiteRegistry } from "@dolomite-exchange/modules-base/contracts/interfaces/IDolomiteRegistry.sol";
 import { AccountActionLib } from "@dolomite-exchange/modules-base/contracts/lib/AccountActionLib.sol";
 import { AccountBalanceLib } from "@dolomite-exchange/modules-base/contracts/lib/AccountBalanceLib.sol";
@@ -28,7 +29,6 @@ import { IDolomiteMargin } from "@dolomite-exchange/modules-base/contracts/proto
 import { IDolomiteStructs } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteStructs.sol";
 import { Require } from "@dolomite-exchange/modules-base/contracts/protocol/lib/Require.sol";
 import { ERC721EnumerableUpgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC721/extensions/ERC721EnumerableUpgradeable.sol"; // solhint-disable-line max-line-length
-import { ReentrancyGuard } from "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import { ERC721 } from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
@@ -36,7 +36,6 @@ import { Address } from "@openzeppelin/contracts/utils/Address.sol";
 import { IERC20Mintable } from "./interfaces/IERC20Mintable.sol";
 import { IExternalVesterV1 } from "./interfaces/IExternalVesterV1.sol";
 import { IVesterDiscountCalculator } from "./interfaces/IVesterDiscountCalculator.sol";
-
 
 /**
  * @title   ExternalVesterImplementationV1
@@ -48,7 +47,7 @@ import { IVesterDiscountCalculator } from "./interfaces/IVesterDiscountCalculato
 contract ExternalVesterImplementationV1 is
     ProxyContractHelpers,
     OnlyDolomiteMargin,
-    ReentrancyGuard,
+    ReentrancyGuardUpgradeable,
     ERC721EnumerableUpgradeable,
     IExternalVesterV1
 {
@@ -124,15 +123,15 @@ contract ExternalVesterImplementationV1 is
     constructor(
         address _dolomiteMargin,
         address _dolomiteRegistry,
-        IERC20 _paymentToken,
         IERC20 _pairToken,
+        IERC20 _paymentToken,
         IERC20 _rewardToken
     ) OnlyDolomiteMargin(_dolomiteMargin) {
         DOLOMITE_REGISTRY = IDolomiteRegistry(_dolomiteRegistry);
-        PAYMENT_TOKEN = _paymentToken;
-        PAYMENT_MARKET_ID = DOLOMITE_MARGIN().getMarketIdByTokenAddress(address(_paymentToken));
         PAIR_TOKEN = _pairToken;
         PAIR_MARKET_ID = DOLOMITE_MARGIN().getMarketIdByTokenAddress(address(_pairToken));
+        PAYMENT_TOKEN = _paymentToken;
+        PAYMENT_MARKET_ID = DOLOMITE_MARGIN().getMarketIdByTokenAddress(address(_paymentToken));
         REWARD_TOKEN = _rewardToken;
         REWARD_MARKET_ID = DOLOMITE_MARGIN().getMarketIdByTokenAddress(address(_rewardToken));
     }
@@ -152,14 +151,15 @@ contract ExternalVesterImplementationV1 is
             string memory _symbol
         ) = abi.decode(_data, (address, address, address, string, string, string));
         _ownerSetIsVestingActive(true);
-        _ownerSetDiscountCalculator(_oToken);
+        _ownerSetDiscountCalculator(_discountCalculator);
         _ownerSetOToken(_oToken);
         _ownerSetOwner(_owner);
-        _ownerSetClosePositionWindow(4 weeks);
+        _ownerSetClosePositionWindow(0 weeks);
         _ownerSetForceClosePositionTax(500); // 5%
         _ownerSetEmergencyWithdrawTax(0); // 0%
         _ownerSetBaseURI(_baseUri);
         __ERC721_init(_name, _symbol);
+        __ReentrancyGuardUpgradeable__init();
     }
 
     // ==================================================================
@@ -173,13 +173,10 @@ contract ExternalVesterImplementationV1 is
     )
         external
         requireVestingActive
+        nonReentrant
         returns (uint256)
     {
-        Require.that(
-            pushedTokens() >= _oTokenAmount + promisedTokens(),
-            _FILE,
-            "Not enough rewards available"
-        );
+        _validateEnoughRewardsAvailable(_oTokenAmount);
         Require.that(
             _duration >= _MIN_DURATION && _duration <= _MAX_DURATION && _duration % _MIN_DURATION == 0,
             _FILE,
@@ -193,6 +190,11 @@ contract ExternalVesterImplementationV1 is
         uint256 pairPrice = DOLOMITE_MARGIN().getMarketPrice(PAIR_MARKET_ID).value;
         uint256 rewardPrice = DOLOMITE_MARGIN().getMarketPrice(REWARD_MARKET_ID).value;
         uint256 pairAmount = _oTokenAmount * rewardPrice / pairPrice;
+        Require.that(
+            pairAmount <= _maxPairAmount,
+            _FILE,
+            "Pair amount exceeds max"
+        );
 
         _createVestingPosition(
             VestingPosition({
@@ -222,38 +224,35 @@ contract ExternalVesterImplementationV1 is
     }
 
     function vestInstantly(
-        uint256 _amount,
+        uint256 _oTokenAmount,
         uint256 _maxPaymentAmount
     )
         external
         requireVestingActive
+        nonReentrant
     {
-        Require.that(
-            pushedTokens() >= _amount + promisedTokens(),
-            _FILE,
-            "Not enough rewards available"
-        );
+        _validateEnoughRewardsAvailable(_oTokenAmount);
 
         // Create vesting position NFT
         uint256 nftId = _nextId() + 1;
         _setNextId(nftId);
 
-        IERC20(address(oToken())).safeTransferFrom(msg.sender, address(this), _amount);
-        emit VestingStarted(msg.sender, 0, _amount, 0, nftId);
+        IERC20(address(oToken())).safeTransferFrom(msg.sender, address(this), _oTokenAmount);
+        emit VestingStarted(msg.sender, 0, _oTokenAmount, 0, nftId);
 
         // Deposit payment tokens into Dolomite
         uint256 paymentAmount = _doPaymentForVestExecution(
             /* _duration = */ 0,
-            _amount,
+            _oTokenAmount,
             /* _positionOwner = */ msg.sender,
             _maxPaymentAmount
         );
-        oToken().burn(_amount);
+        oToken().burn(_oTokenAmount);
         _withdrawFromDolomite(
             _DEFAULT_ACCOUNT_NUMBER,
             /* _toAccount = */ msg.sender,
             REWARD_MARKET_ID,
-            _amount
+            _oTokenAmount
         );
 
         emit PositionClosed(msg.sender, nftId, paymentAmount);
@@ -314,10 +313,14 @@ contract ExternalVesterImplementationV1 is
     function forceClosePosition(
         uint256 _id
     )
-    external
-    onlyDolomiteMarginGlobalOperator(msg.sender) {
+    external {
         VestingPosition memory position = _getVestingPositionSlot(_id);
         address positionOwner = ownerOf(_id);
+        Require.that(
+            closePositionWindow() != 0,
+            _FILE,
+            "Positions are not expirable"
+        );
         Require.that(
             block.timestamp > position.startTime + position.duration + closePositionWindow(),
             _FILE,
@@ -408,7 +411,7 @@ contract ExternalVesterImplementationV1 is
             REWARD_MARKET_ID,
             IDolomiteStructs.AssetDenomination.Par,
             type(uint256).max,
-            IDolomiteStructs.BalanceCheckFlag.Both
+            AccountBalanceLib.BalanceCheckFlag.Both
         );
     }
 
@@ -571,7 +574,7 @@ contract ExternalVesterImplementationV1 is
 
     function _ownerSetClosePositionWindow(uint256 _closePositionWindow) internal {
         Require.that(
-            _closePositionWindow >= _MIN_DURATION,
+            _closePositionWindow >= _MIN_DURATION || _closePositionWindow == 0,
             _FILE,
             "Invalid close position window"
         );
@@ -581,7 +584,7 @@ contract ExternalVesterImplementationV1 is
 
     function _ownerSetForceClosePositionTax(uint256 _forceClosePositionTax) internal {
         Require.that(
-            _forceClosePositionTax >= 0 && _forceClosePositionTax < _BASE,
+            _forceClosePositionTax < _BASE,
             _FILE,
             "Invalid force close position tax"
         );
@@ -594,7 +597,7 @@ contract ExternalVesterImplementationV1 is
     )
     internal {
         Require.that(
-            _emergencyWithdrawTax >= 0 && _emergencyWithdrawTax < _BASE,
+            _emergencyWithdrawTax < _BASE,
             _FILE,
             "Invalid emergency withdrawal tax"
         );
@@ -626,8 +629,20 @@ contract ExternalVesterImplementationV1 is
         uint256 _marketId,
         uint256 _amount
     ) internal {
+        if (
+            _toAccountOwner == address(this) &&
+            _toAccountNumber == _DEFAULT_ACCOUNT_NUMBER &&
+            _marketId == REWARD_MARKET_ID
+        ) {
+            assert(_amount != type(uint256).max);
+            _setPushedTokens(pushedTokens() + _amount);
+        }
+
         IDolomiteMargin dolomiteMargin = DOLOMITE_MARGIN();
+
+        assert(dolomiteMargin.getMarketTokenAddress(_marketId) == address(_token));
         _token.safeApprove(address(dolomiteMargin), _amount);
+
         AccountActionLib.deposit(
             dolomiteMargin,
             /* _accountOwner = */ _toAccountOwner,
@@ -650,8 +665,15 @@ contract ExternalVesterImplementationV1 is
         uint256 _amount
     ) internal {
         if (_fromAccountNumber == _DEFAULT_ACCOUNT_NUMBER && _marketId == REWARD_MARKET_ID) {
-            assert(_amount != type(uint256).max);
-            _setPushedTokens(pushedTokens() - _amount);
+            if (_amount != type(uint256).max) {
+                _setPushedTokens(pushedTokens() - _amount);
+            } else {
+                Require.that(
+                    pushedTokens() == 0,
+                    _FILE,
+                    "Interest cannot be withdrawn yet"
+                );
+            }
         }
 
         IDolomiteStructs.AssetAmount memory assetAmount;
@@ -664,7 +686,7 @@ contract ExternalVesterImplementationV1 is
             });
         } else {
             assetAmount = IDolomiteStructs.AssetAmount({
-                sign: true,
+                sign: false,
                 denomination: IDolomiteStructs.AssetDenomination.Wei,
                 ref: IDolomiteStructs.AssetReference.Delta,
                 value: _amount
@@ -676,7 +698,8 @@ contract ExternalVesterImplementationV1 is
             /* _fromAccountNumber = */ _fromAccountNumber,
             /* _toAccount = */ _toAccount,
             _marketId,
-            assetAmount
+            assetAmount,
+            AccountBalanceLib.BalanceCheckFlag.Both
         );
     }
 
@@ -790,17 +813,32 @@ contract ExternalVesterImplementationV1 is
         return _getUint256(_NEXT_ID_SLOT);
     }
 
+    function _getRewardPriceAdj(uint256 _duration) internal view returns (uint256) {
+        uint256 discount = discountCalculator().calculateDiscount(_duration);
+        Require.that(
+            discount <= _BASE,
+            _FILE,
+            "Invalid discount",
+            discount
+        );
+
+        uint256 rewardPrice = DOLOMITE_MARGIN().getMarketPrice(REWARD_MARKET_ID).value;
+        return rewardPrice - (rewardPrice * discount / _BASE);
+    }
+
+    function _validateEnoughRewardsAvailable(uint256 _oTokenAmount) internal view {
+        Require.that(
+            pushedTokens() >= _oTokenAmount + promisedTokens(),
+            _FILE,
+            "Not enough rewards available"
+        );
+    }
+
     function _getVestingPositionSlot(uint256 _id) internal pure returns (VestingPosition storage vestingPosition) {
         bytes32 slot = keccak256(abi.encodePacked(_VESTING_POSITIONS_SLOT, _id));
         // solhint-disable-next-line no-inline-assembly
         assembly {
             vestingPosition.slot := slot
         }
-    }
-
-    function _getRewardPriceAdj(uint256 _duration) internal pure returns (uint256) {
-        uint256 discount = discountCalculator().calculateDiscount(_duration);
-        uint256 rewardPrice = DOLOMITE_MARGIN().getMarketPrice(REWARD_MARKET_ID).value;
-        return rewardPrice - (rewardPrice * discount / _BASE);
     }
 }
