@@ -148,11 +148,12 @@ describe('PendlePtWstEthJun2024IsolationModeWrapperTraderV3', () => {
       const liquidAccountId = 0;
 
       const { extraOrderData, approxParams } = await encodeSwapExactTokensForPtV3(
-        router,
-        usableAmount,
-        ONE_TENTH_OF_ONE_BIPS_NUMBER,
+        Network.ArbitrumOne,
+        wrapper.address,
         ptMarket.address,
         underlyingToken.address,
+        usableAmount,
+        '0.002'
       );
 
       const actions = await wrapper.createActionsForWrapping({
@@ -178,9 +179,9 @@ describe('PendlePtWstEthJun2024IsolationModeWrapperTraderV3', () => {
 
       const expectedTotalBalance = amountWei.add(approxParams.guessOffchain);
       const underlyingBalanceWei = await core.dolomiteMargin.getAccountWei(defaultAccount, marketId);
-      expect(underlyingBalanceWei.value).to.eq(expectedTotalBalance);
+      expect(underlyingBalanceWei.value).to.gte(expectedTotalBalance);
       expect(underlyingBalanceWei.sign).to.eq(true);
-      expect(await vault.underlyingBalanceOf()).to.eq(expectedTotalBalance);
+      expect(await vault.underlyingBalanceOf()).to.gte(expectedTotalBalance);
 
       const otherBalanceWei = await core.dolomiteMargin.getAccountWei(defaultAccount, underlyingMarketId);
       expect(otherBalanceWei.sign).to.eq(false);
