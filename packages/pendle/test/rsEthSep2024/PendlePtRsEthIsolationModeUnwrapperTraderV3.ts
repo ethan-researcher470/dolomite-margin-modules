@@ -80,7 +80,7 @@ describe('PendlePtRsEthSep2024IsolationModeUnwrapperTraderV2', () => {
       CHAINLINK_PRICE_AGGREGATORS_MAP[Network.ArbitrumOne][underlyingToken.address]!.aggregatorAddress,
       false
     );
-    const tokenInfo: TokenInfo = {
+    let tokenInfo: TokenInfo = {
       oracleInfos: [
         { oracle: core.chainlinkPriceOracleV3.address, tokenPair: core.tokens.weth.address, weight: 100 }
       ],
@@ -113,9 +113,17 @@ describe('PendlePtRsEthSep2024IsolationModeUnwrapperTraderV2', () => {
     wrapper = await createPendlePtIsolationModeWrapperTraderV3(core, pendleRegistry, underlyingToken, factory);
     priceOracle = await createPendlePtPriceOracleV2(core, factory, pendleRegistry);
 
+    tokenInfo = {
+      oracleInfos: [
+        { oracle: priceOracle.address, tokenPair: underlyingToken.address, weight: 100 }
+      ],
+      decimals: 18,
+      token: factory.address
+    };
+    await core.oracleAggregatorV2.ownerInsertOrUpdateToken(tokenInfo);
+
     marketId = await core.dolomiteMargin.getNumMarkets();
-    await core.testEcosystem!.testPriceOracle.setPrice(factory.address, ONE_ETH_BI);
-    await setupTestMarket(core, factory, true, priceOracle);
+    await setupTestMarket(core, factory, true, core.oracleAggregatorV2);
 
     await factory.connect(core.governance).ownerInitialize([unwrapper.address, wrapper.address]);
     await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(factory.address, true);
