@@ -12,9 +12,7 @@ import getScriptName from '../../../utils/get-script-name';
 
 /**
  * This script encodes the following transactions:
- * - Sets the interest setter on WETH
- * - Sets the price oracle on WETH
- * - Adds the USDC, DAI, LINK, and MATIC markets
+ * - Sets the ETH market's oracle to Redstone
  */
 async function main(): Promise<DryRunOutput<Network.Mantle>> {
   const network = await getAndCheckSpecificNetwork(Network.Mantle);
