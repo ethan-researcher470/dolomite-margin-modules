@@ -17,7 +17,6 @@ async function main(): Promise<DryRunOutput<Network.ArbitrumOne>> {
   const core = await setupCoreProtocol({ network, blockNumber: await getRealLatestBlockNumber(true, network) });
   const maxWei = `${1_000_000}`;
 
-  // TODO: add execution too.
   const transactions = [];
   transactions.push(
     await prettyPrintEncodedDataWithTypeSafety(
