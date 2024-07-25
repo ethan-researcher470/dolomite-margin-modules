@@ -52,6 +52,7 @@ contract GmxV2IsolationModeVaultFactory is
         address gmxV2Registry;
         uint256 executionFee;
         MarketInfoConstructorParams tokenAndMarketAddresses;
+        bool longTokenListed;
         uint256[] initialAllowableDebtMarketIds;
         uint256[] initialAllowableCollateralMarketIds;
         address borrowPositionProxyV2;
@@ -97,7 +98,7 @@ contract GmxV2IsolationModeVaultFactory is
         SHORT_TOKEN = _params.tokenAndMarketAddresses.shortToken;
         SHORT_TOKEN_MARKET_ID = DOLOMITE_MARGIN().getMarketIdByTokenAddress(SHORT_TOKEN);
         LONG_TOKEN = _params.tokenAndMarketAddresses.longToken;
-        LONG_TOKEN_MARKET_ID = DOLOMITE_MARGIN().getMarketIdByTokenAddress(LONG_TOKEN);
+        LONG_TOKEN_MARKET_ID = _params.longTokenListed ? DOLOMITE_MARGIN().getMarketIdByTokenAddress(LONG_TOKEN) : type(uint256).max;
 
         GmxV2Library.validateInitialMarketIds(
             _params.initialAllowableDebtMarketIds,
