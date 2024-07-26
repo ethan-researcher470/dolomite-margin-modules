@@ -32,6 +32,7 @@ import { IMNTIsolationModeVaultFactory } from "./interfaces/IMNTIsolationModeVau
 import { IMNTRegistry } from "./interfaces/IMNTRegistry.sol";
 import { IMantleRewardStation } from "./interfaces/IMantleRewardStation.sol";
 
+
 /**
  * @title   MNTIsolationModeTokenVaultV1
  * @author  Dolomite
@@ -58,19 +59,14 @@ contract MNTIsolationModeTokenVaultV1 is
     bytes32 private constant _IS_CURRENCY_TRANSFER_SLOT = bytes32(uint256(keccak256("eip1967.proxy.isCurrencyTransfer")) - 1);
     // solhint-enable max-line-length
 
-    uint256 public constant STAKE_ADDITIONAL_COOLDOWN = 15 seconds;
+    uint256 public constant STAKE_ADDITIONAL_COOLDOWN = 45 seconds;
 
     // ==================================================================
     // ======================== Public Functions ========================
     // ==================================================================
 
     receive() external payable {
-        Require.that(
-            msg.sender == UNDERLYING_TOKEN() || msg.sender == address(registry().mantleRewardStation()),
-            _FILE,
-            "Invalid currency sender",
-            msg.sender
-        );
+        // This needs to be left empty because WMNT calls `transfer` which doesn't pass enough gas for real checks
     }
 
     function depositPayableIntoVaultForDolomiteMargin(
@@ -208,6 +204,7 @@ contract MNTIsolationModeTokenVaultV1 is
 
         IWETH(UNDERLYING_TOKEN()).withdraw(_amount);
         station.deposit{value: _amount}(_amount);
+        _setLastStakeTimestamp(block.timestamp);
     }
 
     function _unstake(uint256 _amount) internal {
