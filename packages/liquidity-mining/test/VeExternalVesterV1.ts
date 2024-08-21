@@ -6,6 +6,7 @@ import {
   ONE_BI,
   ONE_DAY_SECONDS,
   ONE_ETH_BI,
+  ONE_WEEK_SECONDS,
   ZERO_BI,
 } from '@dolomite-exchange/modules-base/src/utils/no-deps-constants';
 import {
@@ -17,10 +18,8 @@ import {
 import {
   expectEvent,
   expectProtocolBalance,
-  expectProtocolBalanceIsGreaterThan,
   expectThrow,
   expectWalletBalance,
-  expectWalletBalanceIsBetween,
 } from '@dolomite-exchange/modules-base/test/utils/assertions';
 import {
   setupCoreProtocol,
@@ -56,8 +55,7 @@ import { expectEmptyExternalVesterPosition } from './liquidityMining-utils';
 
 const defaultAccountNumber = ZERO_BI;
 const ONE_WEEK = BigNumber.from('604800');
-const FOUR_WEEKS = ONE_WEEK.mul(4);
-const CLOSE_POSITION_WINDOW = FOUR_WEEKS;
+const CLOSE_POSITION_WINDOW = ONE_WEEK;
 const FORCE_CLOSE_POSITION_TAX = BigNumber.from('500');
 const EMERGENCY_WITHDRAW_TAX = BigNumber.from('0');
 const NAME = 'oARB Vesting';
@@ -235,12 +233,12 @@ describe('VeExternalVesterV1', () => {
   });
 
   describe('#vest', () => {
-    it('should work with 4 week duration', async () => {
+    it('should work with 1 week duration', async () => {
       await setupAllowancesForVesting();
-      const result = await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      const result = await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await expectEvent(vester, result, 'VestingStarted', {
         owner: core.hhUser1.address,
-        duration: FOUR_WEEKS,
+        duration: ONE_WEEK,
         oTokenAmount: O_TOKEN_AMOUNT,
         pairAmount: PAIR_AMOUNT,
         vestingId: NFT_ID,
@@ -260,14 +258,14 @@ describe('VeExternalVesterV1', () => {
       expect(position.creator).to.eq(core.hhUser1.address);
       expect(position.id).to.eq(NFT_ID);
       expect(position.startTime).to.eq(await getBlockTimestamp(await ethers.provider.getBlockNumber()));
-      expect(position.duration).to.eq(FOUR_WEEKS);
+      expect(position.duration).to.eq(ONE_WEEK);
       expect(position.oTokenAmount).to.eq(O_TOKEN_AMOUNT);
       expect(position.pairAmount).to.eq(PAIR_AMOUNT);
     });
 
     it('should fail if PAIR_TOKEN exceeds max', async () => {
       await expectThrow(
-        vester.connect(core.hhUser1).vest(FOUR_WEEKS, O_TOKEN_AMOUNT, ONE_BI),
+        vester.connect(core.hhUser1).vest(ONE_WEEK, O_TOKEN_AMOUNT, ONE_BI),
         'VeExternalVesterImplementationV1: Pair amount exceeds max',
       );
     });
@@ -275,33 +273,22 @@ describe('VeExternalVesterV1', () => {
     it('should fail if vester has insufficient REWARD_TOKEN', async () => {
       await vester.connect(owner).ownerWithdrawRewardToken(owner.address, TOTAL_REWARD_AMOUNT, false);
       await expectThrow(
-        vester.connect(core.hhUser1).vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
+        vester.connect(core.hhUser1).vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
         'VeExternalVesterImplementationV1: Not enough rewards available',
       );
     });
 
-    it('should fail if duration is different than 4 weeks', async () => {
+    it('should fail if duration is different than 1 weeks', async () => {
       await expectThrow(
         vester.vest(ZERO_BI, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
         'VeExternalVesterImplementationV1: Invalid duration',
       );
       await expectThrow(
-        vester.vest(FOUR_WEEKS.sub(1), O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
+        vester.vest(ONE_WEEK.sub(1), O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
         'VeExternalVesterImplementationV1: Invalid duration',
       );
       await expectThrow(
-        vester.vest(FOUR_WEEKS.add(1), O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
-        'VeExternalVesterImplementationV1: Invalid duration',
-      );
-      await expectThrow(
-        vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
-        'VeExternalVesterImplementationV1: Invalid duration',
-      );
-    });
-
-    it('should fail if duration not 1 week interval', async () => {
-      await expectThrow(
-        vester.vest(FOUR_WEEKS.mul(2).add(1), O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
+        vester.vest(ONE_WEEK.add(1), O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
         'VeExternalVesterImplementationV1: Invalid duration',
       );
     });
@@ -309,7 +296,7 @@ describe('VeExternalVesterV1', () => {
     it('should fail if vesting is not active', async () => {
       await vester.connect(owner).ownerSetIsVestingActive(false);
       await expectThrow(
-        vester.vest(FOUR_WEEKS.mul(2).add(1), O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
+        vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT),
         'VeExternalVesterImplementationV1: Vesting not active',
       );
     });
@@ -324,14 +311,53 @@ describe('VeExternalVesterV1', () => {
   });
 
   describe('#closePositionAndBuyTokens', () => {
-    it('should work normally', async () => {
+    it('should work normally for existing veNFTId', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
-      await increase(FOUR_WEEKS);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await increase(ONE_WEEK);
 
-      const paymentAmount = PAYMENT_AMOUNT_BEFORE_DISCOUNT.mul(7_200).div(10_000);
+      const paymentAmount = PAYMENT_AMOUNT_BEFORE_DISCOUNT.mul(7_800).div(10_000);
 
-      const result = await vester.closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, MAX_PAYMENT_AMOUNT);
+      const result = await vester.closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, ZERO_BI, MAX_PAYMENT_AMOUNT);
+
+      await expectEvent(vester, result, 'PositionClosed', {
+        owner: core.hhUser1.address,
+        vestingId: ONE_BI,
+        amountPaid: paymentAmount,
+      });
+      await expectWalletBalance(core.hhUser1.address, oToken, ZERO_BI);
+      await expectWalletBalance(vester.address, oToken, ZERO_BI);
+
+      await expectWalletBalance(core.hhUser1, pairToken, PAIR_AMOUNT.mul(2));
+      await expectWalletBalance(core.hhUser1, paymentToken, MAX_PAYMENT_AMOUNT.sub(paymentAmount));
+      await expectWalletBalance(veToken, rewardToken, REWARD_AMOUNT);
+
+      // Account for the pair amount being returned PLUS the REWARD_AMOUNT
+      await expectWalletBalance(vester, pairToken, TOTAL_REWARD_AMOUNT.sub(REWARD_AMOUNT));
+
+      await expectProtocolBalance(core, owner, defaultAccountNumber, paymentMarketId, paymentAmount);
+      await expectProtocolBalance(core, owner, ZERO_BI, paymentMarketId, paymentAmount);
+      expect(await vester.pushedTokens()).to.eq(TOTAL_REWARD_AMOUNT.sub(REWARD_AMOUNT));
+      expect(await vester.promisedTokens()).to.eq(ZERO_BI);
+      expect(await vester.availableTokens()).to.eq(TOTAL_REWARD_AMOUNT.sub(REWARD_AMOUNT));
+
+      expectEmptyExternalVesterPosition(await vester.vestingPositions(NFT_ID));
+      await expectThrow(vester.ownerOf(NFT_ID), 'ERC721: invalid token ID');
+    });
+
+    it('should work normally when creating new veNFTId', async () => {
+      await setupAllowancesForVesting();
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await increase(ONE_WEEK);
+
+      const paymentAmount = PAYMENT_AMOUNT_BEFORE_DISCOUNT.mul(7_800).div(10_000);
+
+      const result = await vester.closePositionAndBuyTokens(
+        NFT_ID,
+        MAX_UINT_256_BI,
+        ONE_WEEK_SECONDS,
+        MAX_PAYMENT_AMOUNT
+      );
 
       await expectEvent(vester, result, 'PositionClosed', {
         owner: core.hhUser1.address,
@@ -360,7 +386,7 @@ describe('VeExternalVesterV1', () => {
 
     it('should fail if the discount is invalid', async () => {
       await setupAllowancesForVesting();
-      const time = FOUR_WEEKS;
+      const time = ONE_WEEK;
       await vester.vest(time, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await increase(time);
 
@@ -372,46 +398,46 @@ describe('VeExternalVesterV1', () => {
       await tester.setDiscount(discount);
 
       await expectThrow(
-        vester.closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, paymentAmount),
+        vester.closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, ZERO_BI, paymentAmount),
         `VeExternalVesterImplementationV1: Invalid discount <${discount}>`,
       );
     });
 
     it('should fail if cost is too high for max payment', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
-      await increase(FOUR_WEEKS);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await increase(ONE_WEEK);
       await expectThrow(
-        vester.closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, ONE_BI),
+        vester.closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, ZERO_BI, ONE_BI),
         'VeExternalVesterImplementationV1: Cost exceeds max payment amount',
       );
     });
 
     it('should fail if not called by position owner', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await expectThrow(
-        vester.connect(core.hhUser2).closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, MAX_PAYMENT_AMOUNT),
+        vester.connect(core.hhUser2).closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, ZERO_BI, MAX_PAYMENT_AMOUNT),
         'VeExternalVesterImplementationV1: Invalid position owner',
       );
     });
 
     it('should fail if before vesting time', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await expectThrow(
-        vester.connect(core.hhUser1).closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, MAX_PAYMENT_AMOUNT),
+        vester.connect(core.hhUser1).closePositionAndBuyTokens(NFT_ID, VE_TOKEN_ID, ZERO_BI, MAX_PAYMENT_AMOUNT),
         'VeExternalVesterImplementationV1: Position not vested',
       );
     });
 
     it('should fail if reentered', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await expectThrow(
         vester
           .connect(core.hhUser1)
-          .callClosePositionAndBuyTokensAndTriggerReentrancy(NFT_ID, VE_TOKEN_ID, MAX_UINT_256_BI),
+          .callClosePositionAndBuyTokensAndTriggerReentrancy(NFT_ID, VE_TOKEN_ID, ZERO_BI, MAX_UINT_256_BI),
         'ReentrancyGuardUpgradeable: Reentrant call',
       );
     });
@@ -420,9 +446,9 @@ describe('VeExternalVesterV1', () => {
   describe('#forceClosePosition', () => {
     it('should work normally', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       const vesterAccountNumber = getVesterAccountNumber(core.hhUser1, NFT_ID);
-      await increase(CLOSE_POSITION_WINDOW.add(FOUR_WEEKS).add(1));
+      await increase(CLOSE_POSITION_WINDOW.add(ONE_WEEK).add(1));
 
       const result = await vester.connect(core.hhUser5).forceClosePosition(NFT_ID);
       const taxAmount = PAIR_AMOUNT.mul(5).div(100);
@@ -453,9 +479,9 @@ describe('VeExternalVesterV1', () => {
     it('should work normally if tax is zero', async () => {
       await setupAllowancesForVesting();
       await vester.connect(owner).ownerSetForceClosePositionTax(ZERO_BI);
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       const vesterAccountNumber = getVesterAccountNumber(core.hhUser1, NFT_ID);
-      await increase(CLOSE_POSITION_WINDOW.add(FOUR_WEEKS).add(1));
+      await increase(CLOSE_POSITION_WINDOW.add(ONE_WEEK).add(1));
 
       const result = await vester.connect(core.hhUser5).forceClosePosition(NFT_ID);
       await expectEvent(vester, result, 'PositionForceClosed', {
@@ -481,7 +507,7 @@ describe('VeExternalVesterV1', () => {
     it('should fail if position is not expirable', async () => {
       await vester.connect(owner).ownerSetClosePositionWindow(ZERO_BI);
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await expectThrow(
         vester.connect(core.hhUser5).forceClosePosition(NFT_ID),
         'VeExternalVesterImplementationV1: Positions are not expirable',
@@ -490,7 +516,7 @@ describe('VeExternalVesterV1', () => {
 
     it('should fail if position is not expired', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await increase(CLOSE_POSITION_WINDOW.sub(2)); // Not sure why this is off by a bit
       await expectThrow(
         vester.connect(core.hhUser5).forceClosePosition(NFT_ID),
@@ -502,7 +528,7 @@ describe('VeExternalVesterV1', () => {
   describe('#emergencyWithdraw', () => {
     it('should work normally', async () => {
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       const vesterAccountNumber = getVesterAccountNumber(core.hhUser1, NFT_ID);
       await increase(ONE_DAY_SECONDS);
 
@@ -534,7 +560,7 @@ describe('VeExternalVesterV1', () => {
     it('should work normally with tax', async () => {
       await vester.connect(owner).ownerSetEmergencyWithdrawTax(500); // 5%
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       const vesterAccountNumber = getVesterAccountNumber(core.hhUser1, NFT_ID);
       await increase(ONE_DAY_SECONDS);
 
@@ -564,7 +590,7 @@ describe('VeExternalVesterV1', () => {
       await expectThrow(vester.emergencyWithdraw(NFT_ID), 'ERC721: invalid token ID');
 
       await setupAllowancesForVesting();
-      await vester.connect(core.hhUser1).vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.connect(core.hhUser1).vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       await expectThrow(
         vester.connect(core.hhUser2).emergencyWithdraw(NFT_ID),
         'VeExternalVesterImplementationV1: Invalid position owner',
@@ -629,7 +655,7 @@ describe('VeExternalVesterV1', () => {
       await expectWalletBalance(vester, rewardToken, TOTAL_REWARD_AMOUNT);
 
       await setupAllowancesForVesting();
-      await vester.connect(core.hhUser1).vest(FOUR_WEEKS, O_TOKEN_AMOUNT, PAIR_AMOUNT);
+      await vester.connect(core.hhUser1).vest(ONE_WEEK, O_TOKEN_AMOUNT, PAIR_AMOUNT);
       await vester.connect(owner).ownerWithdrawRewardToken(core.hhUser3.address, O_TOKEN_AMOUNT.mul(3), false);
       expect(await vester.pushedTokens()).to.eq(TOTAL_REWARD_AMOUNT.sub(O_TOKEN_AMOUNT.mul(3)));
       await expectWalletBalance(core.hhUser3, rewardToken, O_TOKEN_AMOUNT.mul(3));
@@ -642,7 +668,7 @@ describe('VeExternalVesterV1', () => {
       );
 
       await setupAllowancesForVesting();
-      await vester.connect(core.hhUser1).vest(FOUR_WEEKS, O_TOKEN_AMOUNT, PAIR_AMOUNT);
+      await vester.connect(core.hhUser1).vest(ONE_WEEK, O_TOKEN_AMOUNT, PAIR_AMOUNT);
       expect(await vester.availableTokens()).to.eq(TOTAL_REWARD_AMOUNT.sub(O_TOKEN_AMOUNT));
       expect(await vester.pushedTokens()).to.eq(TOTAL_REWARD_AMOUNT);
       await expectThrow(
@@ -826,7 +852,7 @@ describe('VeExternalVesterV1', () => {
       const baseURI = 'hello';
       await vester.connect(owner).ownerSetBaseURI(baseURI);
       await setupAllowancesForVesting();
-      await vester.vest(FOUR_WEEKS, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
+      await vester.vest(ONE_WEEK, O_TOKEN_AMOUNT, MAX_PAIR_AMOUNT);
       expect(await vester.tokenURI(1)).to.eq('hello');
     });
 
