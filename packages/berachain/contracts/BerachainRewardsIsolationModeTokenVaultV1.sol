@@ -22,13 +22,12 @@ pragma solidity ^0.8.9;
 
 import { IDolomiteRegistry } from "@dolomite-exchange/modules-base/contracts/interfaces/IDolomiteRegistry.sol";
 import { IsolationModeTokenVaultV1 } from "@dolomite-exchange/modules-base/contracts/isolation-mode/abstract/IsolationModeTokenVaultV1.sol"; // solhint-disable-line max-line-length
-import { IIsolationModeVaultFactory } from "@dolomite-exchange/modules-base/contracts/isolation-mode/interfaces/IIsolationModeVaultFactory.sol"; // solhint-disable-line max-line-length
-import { Require } from "@dolomite-exchange/modules-base/contracts/protocol/lib/Require.sol";
-import { IBeraRewardVault } from "./interfaces/IBeraRewardVault.sol";
-import { IBerachainRewardsIsolationModeTokenVaultV1 } from "./interfaces/IBerachainRewardsIsolationModeTokenVaultV1.sol";
-import { IBerachainRewardsIsolationModeVaultFactory } from "./interfaces/IBerachainRewardsIsolationModeVaultFactory.sol";
-import { IBerachainRewardsRegistry } from "./interfaces/IBerachainRewardsRegistry.sol";
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import { IBerachainRewardsIsolationModeTokenVaultV1 } from "./interfaces/IBerachainRewardsIsolationModeTokenVaultV1.sol"; // solhint-disable-line max-line-length
+import { IBerachainRewardsIsolationModeVaultFactory } from "./interfaces/IBerachainRewardsIsolationModeVaultFactory.sol"; // solhint-disable-line max-line-length
+import { IBerachainRewardsMetavault } from "./interfaces/IBerachainRewardsMetavault.sol";
+import { IBerachainRewardsRegistry } from "./interfaces/IBerachainRewardsRegistry.sol";
 
 
 /**
@@ -44,6 +43,7 @@ contract BerachainRewardsIsolationModeTokenVaultV1 is
     IBerachainRewardsIsolationModeTokenVaultV1,
     IsolationModeTokenVaultV1
 {
+    using SafeERC20 for IERC20;
     // ==================================================================
     // =========================== Constants ============================
     // ==================================================================
@@ -54,17 +54,54 @@ contract BerachainRewardsIsolationModeTokenVaultV1 is
     // ======================== Public Functions ========================
     // ==================================================================
 
-    function stake(uint256 _amount) public onlyVaultOwner(msg.sender) {
-        IBeraRewardVault rewardVault = registry().rewardVault();
-
-        IERC20(UNDERLYING_TOKEN()).approve(address(rewardVault), _amount);
-        rewardVault.stake(_amount);
+    function stake(
+        IBerachainRewardsRegistry.RewardVaultType _type,
+        uint256 _amount
+    ) external onlyVaultOwner(msg.sender) {
+        _stake(UNDERLYING_TOKEN(), _type, _amount);
     }
 
-    function withdraw(uint256 _amount) public onlyVaultOwner(msg.sender) {
-        IBeraRewardVault rewardVault = registry().rewardVault();
+    function unstake(
+        IBerachainRewardsRegistry.RewardVaultType _type,
+        uint256 _amount
+    ) external onlyVaultOwner(msg.sender) {
+        _unstake(UNDERLYING_TOKEN(), _type, _amount);
+    }
 
-        rewardVault.withdraw(_amount);
+    function exit(IBerachainRewardsRegistry.RewardVaultType _type) external onlyVaultOwner(msg.sender) {
+        _exit(UNDERLYING_TOKEN(), _type);
+    }
+
+    function executeDepositIntoVault(
+        address _from,
+        uint256 _amount
+    )
+    public
+    override
+    onlyVaultFactory(msg.sender) {
+        IERC20 token = IERC20(UNDERLYING_TOKEN());
+        token.safeTransferFrom(_from, address(this), _amount);
+        _stake(address(token), registry().getAccountToAssetToDefaultType(OWNER(), address(token)), _amount);
+    }
+
+    function executeWithdrawalFromVault(
+        address _recipient,
+        uint256 _amount
+    )
+    public
+    override
+    onlyVaultFactory(msg.sender) {
+        uint256 unstakedBalance = super.underlyingBalanceOf();
+        if (unstakedBalance < _amount) {
+            _unstake(
+                UNDERLYING_TOKEN(),
+                registry().getAccountToAssetToDefaultType(OWNER(), UNDERLYING_TOKEN()),
+                _amount - unstakedBalance
+            );
+        }
+
+        assert(_recipient != address(this));
+        IERC20(UNDERLYING_TOKEN()).safeTransfer(_recipient, _amount);
     }
 
     function registry() public view returns (IBerachainRewardsRegistry) {
@@ -81,7 +118,33 @@ contract BerachainRewardsIsolationModeTokenVaultV1 is
     }
 
     // ==================================================================
-    // ======================== Public Functions ========================
+    // ======================== Internal Functions ========================
     // ==================================================================
 
+    function _stake(address _asset, IBerachainRewardsRegistry.RewardVaultType _type, uint256 _amount) internal {
+        IBerachainRewardsMetavault metavault = IBerachainRewardsMetavault(
+            registry().getVaultToMetavault(address(this))
+        );
+        IERC20(_asset).safeApprove(address(metavault), _amount);
+        metavault.stake(_asset, _type, _amount);
+    }
+
+    function _unstake(address _asset, IBerachainRewardsRegistry.RewardVaultType _type, uint256 _amount) internal {
+        IBerachainRewardsMetavault metavault = IBerachainRewardsMetavault(
+            registry().getVaultToMetavault(address(this))
+        );
+        metavault.unstake(_asset, _type, _amount);
+        IERC20(_asset).safeTransferFrom(address(metavault), address(this), _amount);
+    }
+
+    function _exit(address _asset, IBerachainRewardsRegistry.RewardVaultType _type) internal {
+        IBerachainRewardsMetavault metavault = IBerachainRewardsMetavault(
+            registry().getVaultToMetavault(address(this))
+        );
+        metavault.exit(_asset, _type);
+
+        uint256 bal = IERC20(_asset).balanceOf(address(metavault));
+        assert(bal > 0);
+        IERC20(_asset).safeTransferFrom(address(metavault), address(this), bal);
+    }
 }

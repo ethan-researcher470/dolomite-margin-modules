@@ -23,7 +23,7 @@ pragma solidity ^0.8.9;
 import { IsolationModeVaultFactory } from "@dolomite-exchange/modules-base/contracts/isolation-mode/abstract/IsolationModeVaultFactory.sol"; // solhint-disable-line max-line-length
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { IBerachainRewardsIsolationModeVaultFactory } from "./interfaces/IBerachainRewardsIsolationModeVaultFactory.sol";
+import { IBerachainRewardsIsolationModeVaultFactory } from "./interfaces/IBerachainRewardsIsolationModeVaultFactory.sol"; // solhint-disable-line max-line-length
 import { IBerachainRewardsRegistry } from "./interfaces/IBerachainRewardsRegistry.sol";
 
 
@@ -69,7 +69,9 @@ contract BerachainRewardsIsolationModeVaultFactory is
 
     // ============ External Functions ============
 
-    function ownerSetBerachainRewardsRegistry(address _berachainRewardsRegistry) external override onlyDolomiteMarginOwner(msg.sender) {
+    function ownerSetBerachainRewardsRegistry(
+        address _berachainRewardsRegistry
+    ) external override onlyDolomiteMarginOwner(msg.sender) {
         berachainRewardsRegistry = IBerachainRewardsRegistry(_berachainRewardsRegistry);
         emit BerachainRewardsRegistrySet(_berachainRewardsRegistry);
     }
@@ -82,5 +84,14 @@ contract BerachainRewardsIsolationModeVaultFactory is
     function allowableCollateralMarketIds() external pure returns (uint256[] memory) {
         // allow all markets
         return new uint256[](0);
+    }
+
+    function _createVault(address _account) internal virtual override returns (address) {
+        address vault = super._createVault(_account);
+
+        if (_account != _DEAD_VAULT) {
+            berachainRewardsRegistry.createMetavault(_account, vault);
+        }
+        return vault;
     }
 }

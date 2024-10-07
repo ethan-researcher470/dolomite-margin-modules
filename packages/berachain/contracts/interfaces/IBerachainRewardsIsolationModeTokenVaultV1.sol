@@ -20,21 +20,23 @@
 
 pragma solidity ^0.8.9;
 
+import { IBerachainRewardsRegistry } from "./IBerachainRewardsRegistry.sol";
+
 
 /**
  * @title   IBerachainRewardsIsolationModeTokenVaultV1
  * @author  Dolomite
  *
- * @notice  This interface defines the functions that are available on the BerachainRewardsIsolationModeTokenVaultV1 implementation
- *          contract for each user's proxy vault.
+ * @notice  This interface defines the functions that are available on the BerachainRewardsIsolationModeTokenVaultV1
+ *          implementation contract for each user's proxy vault.
  */
 interface IBerachainRewardsIsolationModeTokenVaultV1 {
 
-    // function stake(uint256 amount) external;
+    function stake(IBerachainRewardsRegistry.RewardVaultType _type, uint256 _amount) external;
 
-    // function withdraw(uint256 amount) external;
+    // function unstake(uint256 amount) external;
 
-    // function getReward(address account) external returns (uint256);
+    // function getReward() external returns (uint256);
 
     // function exit() external;
 }
