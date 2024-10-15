@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
 
-    Copyright 2023 Dolomite
+    Copyright 2024 Dolomite
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -31,8 +31,9 @@ import { IBerachainRewardsRegistry } from "./interfaces/IBerachainRewardsRegistr
  * @title   BerachainRewardsIsolationModeVaultFactory
  * @author  Dolomite
  *
- * @notice  The wrapper around the GMX token that is used to create user vaults and manage the entry points that a
- *          user can use to interact with DolomiteMargin from the vault.
+ * @notice  The wrapper around a berachain rewards underlying token that is used to create
+ *          user vaults and manage the entry points that a user can use to interact with
+ *          DolomiteMargin from the vault.
  */
 contract BerachainRewardsIsolationModeVaultFactory is
     IBerachainRewardsIsolationModeVaultFactory,

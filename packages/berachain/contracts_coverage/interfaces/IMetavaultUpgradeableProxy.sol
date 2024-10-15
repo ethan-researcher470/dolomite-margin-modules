@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
 
-    Copyright 2023 Dolomite
+    Copyright 2024 Dolomite
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -39,7 +39,7 @@ interface IMetavaultUpgradeableProxy {
 
     function implementation() external view returns (address);
 
-    function REGISTRY() external view returns (address);
+    function registry() external view returns (address);
 
     function owner() external view returns (address);
 }

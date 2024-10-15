@@ -1,8 +1,6 @@
 import { expect } from 'chai';
 import {
   IERC20,
-  SimpleIsolationModeUnwrapperTraderV2,
-  SimpleIsolationModeWrapperTraderV2,
 } from '@dolomite-exchange/modules-base/src/types';
 import { Network, ONE_ETH_BI } from '@dolomite-exchange/modules-base/src/utils/no-deps-constants';
 import { revertToSnapshotAndCapture, snapshot } from '@dolomite-exchange/modules-base/test/utils';
@@ -15,7 +13,9 @@ import {
   BerachainRewardsMetavault,
   BerachainRewardsMetavault__factory,
   BerachainRewardsRegistry,
+  BGTIsolationModeVaultFactory,
   INativeRewardVault,
+  InfraredBGTIsolationModeVaultFactory,
   MetavaultOperator,
   MetavaultOperator__factory
 } from '../src/types';
@@ -23,23 +23,31 @@ import {
   createBerachainRewardsIsolationModeTokenVaultV1,
   createBerachainRewardsIsolationModeVaultFactory,
   createBerachainRewardsRegistry,
+  createBGTIsolationModeTokenVaultV1,
+  createBGTIsolationModeVaultFactory,
+  createInfraredBGTIsolationModeTokenVaultV1,
+  createInfraredBGTIsolationModeVaultFactory,
+  RewardVaultType,
 } from './berachain-ecosystem-utils';
 import { createContractWithAbi } from 'packages/base/src/utils/dolomite-utils';
 
 const OTHER_ADDRESS = '0x1234567812345678123456781234567812345678';
-const DEAD_ADDRESS = '0x000000000000000000000000000000000000dEaD';
 
 describe('BerachainRewardsIsolationModeVaultFactory', () => {
   let snapshotId: string;
 
   let core: CoreProtocolBerachain;
-  let beraRegistry: BerachainRewardsRegistry;
+  let registry: BerachainRewardsRegistry;
   let beraFactory: BerachainRewardsIsolationModeVaultFactory;
   let otherFactory: BerachainRewardsIsolationModeVaultFactory;
-  let vaultImplementation: BerachainRewardsIsolationModeTokenVaultV1;
+  let bgtFactory: BGTIsolationModeVaultFactory;
+  let ibgtFactory: InfraredBGTIsolationModeVaultFactory;
+
   let underlyingToken: IERC20;
   let otherUnderlyingToken: IERC20;
-  let rewardVault: INativeRewardVault;
+  let nativeRewardVault: INativeRewardVault;
+
+  let vaultImplementation: BerachainRewardsIsolationModeTokenVaultV1;
 
   before(async () => {
     core = await setupCoreProtocol({
@@ -49,7 +57,7 @@ describe('BerachainRewardsIsolationModeVaultFactory', () => {
 
     underlyingToken = core.berachainRewardsEcosystem.listedRewardAssets.bexHoneyUsdc.asset;
     otherUnderlyingToken = core.berachainRewardsEcosystem.listedRewardAssets.bexHoneyWbera.asset;
-    rewardVault = core.berachainRewardsEcosystem.listedRewardAssets.bexHoneyUsdc.nativeRewardVault;
+    nativeRewardVault = core.berachainRewardsEcosystem.listedRewardAssets.bexHoneyUsdc.nativeRewardVault;
 
     const metavaultImplementation = await createContractWithAbi<BerachainRewardsMetavault>(
       BerachainRewardsMetavault__factory.abi,
@@ -61,31 +69,64 @@ describe('BerachainRewardsIsolationModeVaultFactory', () => {
       MetavaultOperator__factory.bytecode,
       [core.dolomiteMargin.address],
     );
-    beraRegistry = await createBerachainRewardsRegistry(core, metavaultImplementation, metavaultOperator);
+    registry = await createBerachainRewardsRegistry(core, metavaultImplementation, metavaultOperator);
+    await registry.connect(core.governance).ownerSetRewardVault(
+      underlyingToken.address,
+      RewardVaultType.Native,
+      nativeRewardVault.address
+    );
 
     vaultImplementation = await createBerachainRewardsIsolationModeTokenVaultV1();
     beraFactory = await createBerachainRewardsIsolationModeVaultFactory(
-      beraRegistry,
+      registry,
       underlyingToken,
       vaultImplementation,
-      core
+      core,
     );
-
     otherFactory = await createBerachainRewardsIsolationModeVaultFactory(
-      beraRegistry,
+      registry,
       otherUnderlyingToken,
       vaultImplementation,
-      core
+      core,
+    );
+    const bgtVaultImplementation = await createBGTIsolationModeTokenVaultV1();
+    bgtFactory = await createBGTIsolationModeVaultFactory(
+      registry,
+      core.tokens.bgt,
+      bgtVaultImplementation,
+      core,
+    );
+    const ibgtVaultImplementation = await createInfraredBGTIsolationModeTokenVaultV1();
+    ibgtFactory = await createInfraredBGTIsolationModeVaultFactory(
+      registry,
+      core.tokens.ibgt,
+      ibgtVaultImplementation,
+      core,
     );
 
+    await core.testEcosystem!.testPriceOracle.setPrice(ibgtFactory.address, ONE_ETH_BI);
+    await setupTestMarket(core, ibgtFactory, true);
+
     await core.testEcosystem!.testPriceOracle.setPrice(beraFactory.address, ONE_ETH_BI);
-    await core.testEcosystem!.testPriceOracle.setPrice(otherFactory.address, ONE_ETH_BI);
     await setupTestMarket(core, beraFactory, true);
+
+    await core.testEcosystem!.testPriceOracle.setPrice(bgtFactory.address, ONE_ETH_BI);
+    await setupTestMarket(core, bgtFactory, true);
+
+    await core.testEcosystem!.testPriceOracle.setPrice(otherFactory.address, ONE_ETH_BI);
     await setupTestMarket(core, otherFactory, true);
+
     await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(beraFactory.address, true);
     await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(otherFactory.address, true);
+    await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(bgtFactory.address, true);
+    await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(ibgtFactory.address, true);
+    await core.dolomiteMargin.connect(core.governance).ownerSetGlobalOperator(metavaultOperator.address, true);
     await beraFactory.connect(core.governance).ownerInitialize([]);
     await otherFactory.connect(core.governance).ownerInitialize([]);
+    await bgtFactory.connect(core.governance).ownerInitialize([]);
+    await ibgtFactory.connect(core.governance).ownerInitialize([]);
+    await registry.connect(core.governance).ownerSetBgtIsolationModeVaultFactory(bgtFactory.address);
+    await registry.connect(core.governance).ownerSetIBgtIsolationModeVaultFactory(ibgtFactory.address);
 
     snapshotId = await snapshot();
   });
@@ -96,7 +137,7 @@ describe('BerachainRewardsIsolationModeVaultFactory', () => {
 
   describe('#contructor', () => {
     it('should initialize variables properly', async () => {
-      expect(await beraFactory.berachainRewardsRegistry()).to.equal(beraRegistry.address);
+      expect(await beraFactory.berachainRewardsRegistry()).to.equal(registry.address);
       expect(await beraFactory.UNDERLYING_TOKEN()).to.equal(underlyingToken.address);
       expect(await beraFactory.BORROW_POSITION_PROXY()).to.equal(core.borrowPositionProxyV2.address);
       expect(await beraFactory.userVaultImplementation()).to.equal(vaultImplementation.address);
@@ -106,9 +147,9 @@ describe('BerachainRewardsIsolationModeVaultFactory', () => {
 
   describe('#createVault', () => {
     it('should create metavault if it does not exist', async () => {
-      const metavaultAddress = await beraRegistry.calculateMetavaultByAccount(core.hhUser1.address);
+      const metavaultAddress = await registry.calculateMetavaultByAccount(core.hhUser1.address);
       const res = await beraFactory.createVault(core.hhUser1.address);
-      await expectEvent(beraRegistry, res, 'MetavaultCreated', {
+      await expectEvent(registry, res, 'MetavaultCreated', {
         account: core.hhUser1.address,
         metavault: metavaultAddress,
       });
@@ -116,7 +157,7 @@ describe('BerachainRewardsIsolationModeVaultFactory', () => {
 
     it('should not create metavault if it already exists', async () => {
       await beraFactory.createVault(core.hhUser1.address);
-      await expect(otherFactory.createVault(core.hhUser1.address)).to.not.emit(beraRegistry, 'MetavaultCreated');
+      await expect(otherFactory.createVault(core.hhUser1.address)).to.not.emit(registry, 'MetavaultCreated');
     });
   });
 
