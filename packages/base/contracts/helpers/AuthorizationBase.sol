@@ -25,12 +25,11 @@ import { OnlyDolomiteMarginForUpgradeable } from "./OnlyDolomiteMarginForUpgrade
 import { IAuthorizationBase } from "../interfaces/IAuthorizationBase.sol";
 
 
-// @follow-up Should we make this upgradeable?
 contract AuthorizationBase is IAuthorizationBase, OnlyDolomiteMarginForUpgradeable {
 
     // ============ Constants ============
 
-    bytes32 private constant FILE = "AuthorizationBase";
+    bytes32 private constant _FILE = "AuthorizationBase";
 
     // ============ State Variables ============
 
@@ -41,7 +40,7 @@ contract AuthorizationBase is IAuthorizationBase, OnlyDolomiteMarginForUpgradeab
     modifier requireIsCallerAuthorized(address _caller) {
         Require.that(
             _isCallerAuthorized[_caller],
-            FILE,
+            _FILE,
             "unauthorized",
             _caller
         );
@@ -57,7 +56,7 @@ contract AuthorizationBase is IAuthorizationBase, OnlyDolomiteMarginForUpgradeab
     function setIsCallerAuthorized(address _caller, bool _isAuthorized) external onlyDolomiteMarginOwner(msg.sender) {
         Require.that(
             DOLOMITE_MARGIN().getIsGlobalOperator(msg.sender) || DOLOMITE_MARGIN().owner() == msg.sender,
-            FILE,
+            _FILE,
             "unauthorized",
             _caller
         );

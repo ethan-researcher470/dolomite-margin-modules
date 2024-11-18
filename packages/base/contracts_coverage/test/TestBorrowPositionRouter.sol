@@ -33,10 +33,9 @@ contract TestBorrowPositionRouter is BorrowPositionRouter {
     using InternalSafeDelegateCallLib for address;
 
     constructor(
-        address _borrowPositionProxy,
         address _dolomiteRegistry,
         address _dolomiteMargin
-    ) BorrowPositionRouter(_borrowPositionProxy, _dolomiteRegistry, _dolomiteMargin) {}
+    ) BorrowPositionRouter(_dolomiteRegistry, _dolomiteMargin) {}
 
     function callFunctionAndTriggerReentrancy(
         bytes calldata _callDataWithSelector
