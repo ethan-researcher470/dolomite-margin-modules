@@ -20,12 +20,15 @@
 
 pragma solidity ^0.8.9;
 
+import { IBerachainRewardsRegistry } from "./IBerachainRewardsRegistry.sol";
+
 
 /**
  * @title   IMetaVaultRewardReceiver
  * @author  Dolomite
  *
- * @notice  This interface defines the functions that are universally available
+ * @notice  This interface defines the functions that are universally available on IsolationModeTokenVault
+ *          implementations that can receive deposits from the BerachainRewardsMetaVault
  */
 interface IMetaVaultRewardReceiver {
 
@@ -42,4 +45,6 @@ interface IMetaVaultRewardReceiver {
     function setIsDepositSourceMetaVault(bool _isDepositSourceMetaVault) external;
 
     function isDepositSourceMetaVault() external view returns (bool);
+
+    function registry() external view returns (IBerachainRewardsRegistry);
 }
