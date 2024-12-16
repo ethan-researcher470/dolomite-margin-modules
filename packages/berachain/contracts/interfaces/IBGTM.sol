@@ -34,9 +34,17 @@ interface IBGTM {
 
     function delegate(address validator, uint256 amount) external;
 
+    function activate(address validator) external;
+
     function cancel(address validator, uint256 amount) external;
 
     function unbond(address validator, uint256 amount) external;
 
     function getBalance(address user) external view returns (uint256);
+
+    function pending(address validator, address owner) external view returns (uint256);
+
+    function queued(address validator, address owner) external view returns (uint256);
+
+    function confirmed(address validator, address owner) external view returns (uint256);
 }
