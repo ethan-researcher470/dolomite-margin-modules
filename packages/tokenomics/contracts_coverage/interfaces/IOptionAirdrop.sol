@@ -20,6 +20,8 @@
 
 pragma solidity ^0.8.9;
 
+import { EnumerableSet } from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
+
 
 /**
  * @title   IOptionAirdrop
@@ -28,6 +30,14 @@ pragma solidity ^0.8.9;
  * @notice  Interface for DOLO option airdrop contract
  */
 interface IOptionAirdrop {
+
+    struct OptionAirdropStorage {
+        address treasury;
+        mapping(address => uint256) userToClaimedAmount;
+        mapping(address => uint256) userToPurchases;
+
+        EnumerableSet.UintSet allowedMarketIds;
+    }
 
     // ======================================================
     // ======================== Events ======================
