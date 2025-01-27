@@ -31,17 +31,17 @@ import { BaseClaim } from "../BaseClaim.sol";
  *
  * @notice  Test implementation for exposing areas for coverage testing
  */
-contract TestBaseClaim is BaseClaim, Initializable {
+contract TestBaseClaim is BaseClaim {
 
     bytes32 private constant _FILE = "TestBaseClaim";
 
     constructor(
-        address _dolomiteRegistry
+        address _dolomiteRegistry,
+        address _dolomiteMargin
     ) BaseClaim(
-        _dolomiteRegistry
+        _dolomiteRegistry,
+        _dolomiteMargin
     ) {} // solhint-disable-line
-
-    function initialize() external initializer {}
 
     function verifyMerkleProof(bytes32[] calldata _proof, uint256 _amount) external view returns (bool){
         address user = addressRemapping(msg.sender) == address(0) ? msg.sender : addressRemapping(msg.sender);
@@ -51,6 +51,10 @@ contract TestBaseClaim is BaseClaim, Initializable {
             _FILE,
             "Invalid merkle proof"
         );
+        return true;
+    }
+
+    function testOnlyClaimEnabled() external view onlyClaimEnabled returns (bool) {
         return true;
     }
 }
