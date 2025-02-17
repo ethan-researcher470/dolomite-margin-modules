@@ -21,7 +21,7 @@
 pragma solidity ^0.8.9;
 
 import { Initializable } from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
-import { OnlyDolomiteMarginForUpgradeable } from "../helpers/OnlyDolomiteMarginForUpgradeable.sol";
+import { OnlyDolomiteMargin } from "../helpers/OnlyDolomiteMargin.sol";
 import { ProxyContractHelpers } from "../helpers/ProxyContractHelpers.sol";
 import { IDolomiteAccountRiskOverrideSetter } from "../protocol/interfaces/IDolomiteAccountRiskOverrideSetter.sol";
 import { IDolomiteMargin } from "../protocol/interfaces/IDolomiteMargin.sol";
@@ -39,7 +39,7 @@ import { Require } from "../protocol/lib/Require.sol";
 contract DolomiteAccountRiskOverrideSetter is
     IDolomiteAccountRiskOverrideSetter,
     ProxyContractHelpers,
-    OnlyDolomiteMarginForUpgradeable,
+    OnlyDolomiteMargin,
     Initializable
 {
 
@@ -49,12 +49,15 @@ contract DolomiteAccountRiskOverrideSetter is
     bytes32 private constant _MARKET_TO_CATEGORY_MAP_SLOT = bytes32(uint256(keccak256("eip1967.proxy.marketToCategoryMap")) - 1); // solhint-disable-line max-line-length
     bytes32 private constant _CATEGORY_TO_CATEGORY_PARAM_MAP_SLOT = bytes32(uint256(keccak256("eip1967.proxy.categoryToCategoryParamMap")) - 1); // solhint-disable-line max-line-length
     bytes32 private constant _MARKET_TO_RISK_FEATURE_MAP_SLOT = bytes32(uint256(keccak256("eip1967.proxy.marketToRiskFeatureMap")) - 1); // solhint-disable-line max-line-length
+    bytes32 private constant _CHECK_DEFAULT_ACCOUNT_SLOT = bytes32(uint256(keccak256("eip1967.proxy.checkDefaultAccount")) - 1); // solhint-disable-line max-line-length
     uint256 private constant _DOLOMITE_BALANCE_CUTOFF_ACCOUNT_NUMBER = 100;
 
     uint256 private constant _MASK_CATEGORY_BERA = 0x000F;
     uint256 private constant _MASK_CATEGORY_BTC = 0x00F0;
     uint256 private constant _MASK_CATEGORY_ETH = 0x0F00;
     uint256 private constant _MASK_CATEGORY_STABLE = 0xF000;
+
+    constructor(address _dolomiteMargin) OnlyDolomiteMargin(_dolomiteMargin) {}
 
     // ===================== External Functions =====================
 
@@ -145,6 +148,16 @@ contract DolomiteAccountRiskOverrideSetter is
         emit RiskFeatureSet(_marketId, _riskFeature, _extraData);
     }
 
+    function ownerActivateDefaultAccountCheck() external onlyDolomiteMarginOwner(msg.sender) {
+        Require.that(
+            _getUint256(_CHECK_DEFAULT_ACCOUNT_SLOT) == 0,
+            _FILE,
+            "Already set"
+        );
+        _setUint256(_CHECK_DEFAULT_ACCOUNT_SLOT, 1);
+        emit DefaultAccountCheckActivated();
+    }
+
     function getAccountRiskOverride(
         IDolomiteStructs.AccountInfo calldata _account
     )
@@ -158,25 +171,25 @@ contract DolomiteAccountRiskOverrideSetter is
 
         // Since this function is always called at the end of an operate call when a user has debt, these two invariants
         // will always hold.
-        assert(marketIdsLength != 0);
-        assert(dolomiteMargin.getAccountNumberOfMarketsWithDebt(_account) != 0);
+        if (isDefaultAccountCheckActivated()) {
+            assert(marketIdsLength != 0);
+            assert(dolomiteMargin.getAccountNumberOfMarketsWithDebt(_account) != 0);
 
-        Require.that(
-            _account.number >= _DOLOMITE_BALANCE_CUTOFF_ACCOUNT_NUMBER,
-            _FILE,
-            "Invalid account for debt",
-            _account.owner,
-            _account.number
-        );
+            Require.that(
+                _account.number >= _DOLOMITE_BALANCE_CUTOFF_ACCOUNT_NUMBER,
+                _FILE,
+                "Invalid account for debt",
+                _account.owner,
+                _account.number
+            );
+        }
 
-        {
-            (
-                IDolomiteStructs.Decimal memory marginRatioOverride,
-                IDolomiteStructs.Decimal memory liquidationRewardOverride
-            ) = _validateRiskFeatures(dolomiteMargin, _account, marketIds, marketIdsLength);
-            if (marginRatioOverride.value != 0) {
-                return (marginRatioOverride, liquidationRewardOverride);
-            }
+        (
+            IDolomiteStructs.Decimal memory marginRatioOverride,
+            IDolomiteStructs.Decimal memory liquidationRewardOverride
+        ) = _validateRiskFeatures(dolomiteMargin, _account, marketIds, marketIdsLength);
+        if (marginRatioOverride.value != 0) {
+            return (marginRatioOverride, liquidationRewardOverride);
         }
 
         uint256 exclusiveCategoryMask = _getCategoryMaskByMarketIds(marketIds, marketIdsLength);
@@ -245,8 +258,14 @@ contract DolomiteAccountRiskOverrideSetter is
         return categoryStruct;
     }
 
+    function isDefaultAccountCheckActivated() public view returns (bool) {
+        return _getUint256(_CHECK_DEFAULT_ACCOUNT_SLOT) != 0;
+    }
+
     // ===================== Internal Functions =====================
 
+    // @dev If given a single collateral market, this function will stop at that market id. For that
+    // reason, developers need to ensure that any future adjustments take this into account
     function _validateRiskFeatures(
         IDolomiteMargin _dolomiteMargin,
         IDolomiteStructs.AccountInfo memory _account,
@@ -262,15 +281,15 @@ contract DolomiteAccountRiskOverrideSetter is
                 // Ensure the user is not using it as collateral
                 _validateBorrowOnly(_dolomiteMargin, _account, marketId);
             } else if (riskFeature == RiskFeature.SINGLE_COLLATERAL_WITH_STRICT_DEBT) {
-                _validateCollateralOnly(_dolomiteMargin, _account, marketId);
-
                 (SingleCollateralRiskStruct[] memory singleCollateralRiskStructs) =
                                     abi.decode(riskStruct.extraData, (SingleCollateralRiskStruct[]));
 
-                // We can return here because we guaranteed there is only one collateral asset. Thus, no other
-                // `BORROW_ONLY` market could be a collateral asset at this point
+                // @dev We check collateral and borrow within this function
                 return _getRiskOverridesForSingleCollateralRiskParamsByMarketId(
+                    _dolomiteMargin,
+                    _account,
                     singleCollateralRiskStructs,
+                    marketId,
                     _marketIds,
                     _marketIdsLength
                 );
@@ -312,6 +331,10 @@ contract DolomiteAccountRiskOverrideSetter is
         uint256[] memory _marketIds,
         uint256 _marketIdsLength
     ) internal view returns (uint256) {
+        if (!isDefaultAccountCheckActivated()) {
+            return 0;
+        }
+
         uint256 exclusiveCategory = _MASK_CATEGORY_BERA
             | _MASK_CATEGORY_BTC
             | _MASK_CATEGORY_ETH
@@ -339,17 +362,32 @@ contract DolomiteAccountRiskOverrideSetter is
     }
 
     function _getRiskOverridesForSingleCollateralRiskParamsByMarketId(
+        IDolomiteMargin _dolomiteMargin,
+        IDolomiteStructs.AccountInfo memory _account,
         SingleCollateralRiskStruct[] memory _singleCollateralRiskStructs,
+        uint256 _collateralMarketId,
         uint256[] memory _marketIds,
         uint256 _marketIdsLength
-    ) internal pure returns (IDolomiteStructs.Decimal memory, IDolomiteStructs.Decimal memory) {
+    ) internal view returns (IDolomiteStructs.Decimal memory, IDolomiteStructs.Decimal memory) {
         for (uint256 i; i < _singleCollateralRiskStructs.length; ++i) {
             SingleCollateralRiskStruct memory riskStruct = _singleCollateralRiskStructs[i];
+
+            bool isCompleteMatch = true;
             for (uint256 j; j < _marketIdsLength; ++j) {
-                if (_binarySearch(_marketIds[j], riskStruct.debtMarketIds) != type(uint256).max) {
-                    // We got a match for this risk param
-                    return (riskStruct.marginRatioOverride, riskStruct.liquidationRewardOverride);
+                if (_marketIds[j] == _collateralMarketId) {
+                    _validateCollateralOnly(_dolomiteMargin, _account, _collateralMarketId);
+                } else {
+                    if (_binarySearch(_marketIds[j], riskStruct.debtMarketIds) != type(uint256).max) {
+                        _validateBorrowOnly(_dolomiteMargin, _account, _marketIds[j]);
+                    } else {
+                        isCompleteMatch = false;
+                        break;
+                    }
                 }
+            }
+
+            if (isCompleteMatch) {
+                return (riskStruct.marginRatioOverride, riskStruct.liquidationRewardOverride);
             }
         }
 
@@ -357,7 +395,7 @@ contract DolomiteAccountRiskOverrideSetter is
     }
 
     function _getCategoryParamByCategory(Category _category) internal pure returns (CategoryStruct storage) {
-        bytes32 slot = keccak256(abi.encode(_MARKET_TO_CATEGORY_MAP_SLOT, _category));
+        bytes32 slot = keccak256(abi.encode(_CATEGORY_TO_CATEGORY_PARAM_MAP_SLOT, _category));
         CategoryStruct storage categoryStruct;
         assembly {
             categoryStruct.slot := slot
@@ -423,6 +461,10 @@ contract DolomiteAccountRiskOverrideSetter is
             if (_marketIds[mid] < _find) {
                 left = mid + 1;
             } else {
+                // @follow-up Ok with doing it this way?
+                if (mid == 0) {
+                    return type(uint256).max;
+                }
                 right = mid - 1;
             }
         }
