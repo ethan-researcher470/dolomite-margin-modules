@@ -59,7 +59,7 @@ contract POLLiquidatorProxyV1 is
 
     function initialize() external initializer {}
 
-    function liquidatePOL(
+    function liquidateProofOfLiquidityCollateral(
         ILiquidatorProxyV5.LiquidateParams memory _liquidateParams
     ) public nonReentrant {
         Require.that(
@@ -74,6 +74,10 @@ contract POLLiquidatorProxyV1 is
             _liquidateParams.liquidAccount.number,
             _liquidateParams.minOutputAmountWei
         );
-        LIQUIDATOR_PROXY_V5.liquidate(_liquidateParams);
+        LIQUIDATOR_PROXY_V5.liquidateViaProxyWithStrictInputMarket(_liquidateParams);
+    }
+
+    function liquidatorProxy() external view returns (address) {
+        return address(LIQUIDATOR_PROXY_V5);
     }
 }

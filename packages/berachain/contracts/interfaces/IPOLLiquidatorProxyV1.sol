@@ -26,7 +26,10 @@ import { ILiquidatorProxyV5 } from "@dolomite-exchange/modules-base/contracts/pr
  * @title   IPOLLiquidatorProxyV1
  * @author  Dolomite
  *
- * Interface for liquidating POL accounts in DolomiteMargin
+ * Interface for liquidating POL accounts in DolomiteMargin. This mainly exists because moving funds from the POL reward
+ * vault to the meta vault involves a DolomiteMargin operation. Since we cannot recursively invoke operations, we must
+ * first do the unstake operation (via prepare for liquidation), then do the liquidation. It's expected this contract
+ * does minimal validation. Instead, validation is done on the contracts being invoked
  */
 interface IPOLLiquidatorProxyV1 {
 
@@ -34,7 +37,9 @@ interface IPOLLiquidatorProxyV1 {
 
     function initialize() external;
 
-    function liquidatePOL(
+    function liquidateProofOfLiquidityCollateral(
         ILiquidatorProxyV5.LiquidateParams memory _liquidateParams
     ) external;
+
+    function liquidatorProxy() external view returns (address);
 }
