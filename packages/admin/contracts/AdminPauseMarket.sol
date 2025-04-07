@@ -20,21 +20,15 @@
 
 pragma solidity ^0.8.9;
 
-import { Require } from "@dolomite-exchange/modules-base/contracts/protocol/lib/Require.sol";
-import { AccessControl } from "@openzeppelin/contracts/access/AccessControl.sol";
-import { IAccessControl } from "@openzeppelin/contracts/access/IAccessControl.sol";
-import { Address } from "@openzeppelin/contracts/utils/Address.sol";
-import { EnumerableSet } from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
-import { IDolomiteOwner } from "./interfaces/IDolomiteOwner.sol";
-import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
-import { IDolomiteOwner } from "./interfaces/IDolomiteOwner.sol";
-import { IDepositWithdrawalRouter } from "@dolomite-exchange/modules-base/contracts/routers/interfaces/IDepositWithdrawalRouter.sol";
-import { IDolomiteMarginAdmin } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteMarginAdmin.sol";
 import { OnlyDolomiteMargin } from "@dolomite-exchange/modules-base/contracts/helpers/OnlyDolomiteMargin.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import { IDolomitePriceOracle } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomitePriceOracle.sol";
+import { IDolomiteRegistry } from "@dolomite-exchange/modules-base/contracts/interfaces/IDolomiteRegistry.sol";
+import { IDolomiteMarginAdmin } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteMarginAdmin.sol"; // solhint-disable-line max-line-length
+import { IDolomitePriceOracle } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomitePriceOracle.sol"; // solhint-disable-line max-line-length
 import { IDolomiteStructs } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteStructs.sol";
+import { Require } from "@dolomite-exchange/modules-base/contracts/protocol/lib/Require.sol";
+import { Address } from "@openzeppelin/contracts/utils/Address.sol";
+import { IAdminPauseMarket } from "./interfaces/IAdminPauseMarket.sol";
+import { IDolomiteOwner } from "./interfaces/IDolomiteOwner.sol";
 
 
 /**
@@ -43,28 +37,70 @@ import { IDolomiteStructs } from "@dolomite-exchange/modules-base/contracts/prot
  *
  * @notice  Contract that enables an admin to completely pause a market
  */
-contract AdminPauseMarket is Ownable, OnlyDolomiteMargin, IDolomitePriceOracle {
-    using SafeERC20 for IERC20;
+contract AdminPauseMarket is OnlyDolomiteMargin, IDolomitePriceOracle, IAdminPauseMarket {
+
+    // ===================================================================
+    // ============================ Constants ============================
+    // ===================================================================
 
     bytes32 private constant _FILE = "AdminPauseMarket";
-    IDolomitePriceOracle public immutable ORACLE_AGGREGATOR;
+
+    // ===================================================================
+    // ========================= State Variables =========================
+    // ===================================================================
+
+    IDolomiteRegistry public immutable DOLOMITE_REGISTRY;
 
     mapping(address => bool) public tokenToPaused;
+    mapping(address => bool) public trustedCallers;
+
+    // ===================================================================
+    // ============================ Modifiers ============================
+    // ===================================================================
+
+    modifier onlyTrustedCaller(address _sender) {
+        Require.that(
+            trustedCallers[_sender],
+            _FILE,
+            "Sender is not trusted caller"
+        );
+        _;
+    }
 
 
     constructor(
-        address _gnosisSafe,
-        address _oracleAggregator,
+        address _dolomiteRegistry,
         address _dolomiteMargin
     ) OnlyDolomiteMargin(_dolomiteMargin) {
-        _transferOwnership(_gnosisSafe);
-
-        ORACLE_AGGREGATOR = IDolomitePriceOracle(_oracleAggregator);
+        DOLOMITE_REGISTRY = IDolomiteRegistry(_dolomiteRegistry);
     }
 
-    function pauseMarket(uint256 _marketId) external onlyOwner {
+    // ===================================================================
+    // ============================ Admin Functions ======================
+    // ===================================================================
+
+    function ownerSetTrustedCaller(
+        address _trustedCaller,
+        bool _trusted
+    ) external onlyDolomiteMarginOwner(msg.sender) {
+        Require.that(
+            _trustedCaller != address(0),
+            _FILE,
+            "Caller is zero address"
+        );
+
+        trustedCallers[_trustedCaller] = _trusted;
+        emit TrustedCallerSet(_trustedCaller, _trusted);
+    }
+
+    function pauseMarket(uint256 _marketId) external onlyTrustedCaller(msg.sender) {
         address token = DOLOMITE_MARGIN().getMarketTokenAddress(_marketId);
-        
+        Require.that(
+            !tokenToPaused[token],
+            _FILE,
+            "Market is already paused"
+        );
+
         IDolomiteOwner(DOLOMITE_MARGIN_OWNER()).submitTransactionAndExecute(
             address(DOLOMITE_MARGIN()),
             abi.encodeWithSelector(
@@ -75,9 +111,13 @@ contract AdminPauseMarket is Ownable, OnlyDolomiteMargin, IDolomitePriceOracle {
         );
 
         tokenToPaused[token] = true;
+        emit MarketPaused(_marketId);
     }
 
-    function unpauseMarket(uint256 _marketId, address _priceOracle) external onlyOwner {
+    function unpauseMarket(
+        uint256 _marketId,
+        address _priceOracle
+    ) external onlyTrustedCaller(msg.sender) {
         address token = DOLOMITE_MARGIN().getMarketTokenAddress(_marketId);
         Require.that(
             _priceOracle != address(0) && tokenToPaused[token],
@@ -94,17 +134,23 @@ contract AdminPauseMarket is Ownable, OnlyDolomiteMargin, IDolomitePriceOracle {
                 _priceOracle
             )
         );
+
+        emit MarketUnpaused(_marketId);
     }
+
+    // ===================================================================
+    // ============================ View Functions =======================
+    // ===================================================================
 
     function getPrice(
         address _token
-    ) onlyDolomiteMargin(msg.sender) external view returns (IDolomiteStructs.MonetaryPrice memory) {
+    ) external view returns (IDolomiteStructs.MonetaryPrice memory) {
         if (tokenToPaused[_token]) {
             return IDolomiteStructs.MonetaryPrice({
                 value: 0
             });
         }
 
-        return ORACLE_AGGREGATOR.getPrice(_token);
+        return DOLOMITE_REGISTRY.oracleAggregator().getPrice(_token);
     }
 }
