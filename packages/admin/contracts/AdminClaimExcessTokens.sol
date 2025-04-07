@@ -20,19 +20,16 @@
 
 pragma solidity ^0.8.9;
 
-import { Require } from "@dolomite-exchange/modules-base/contracts/protocol/lib/Require.sol";
-import { AccessControl } from "@openzeppelin/contracts/access/AccessControl.sol";
-import { IAccessControl } from "@openzeppelin/contracts/access/IAccessControl.sol";
-import { Address } from "@openzeppelin/contracts/utils/Address.sol";
-import { EnumerableSet } from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
-import { IDolomiteOwner } from "./interfaces/IDolomiteOwner.sol";
-import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
-import { IDolomiteOwner } from "./interfaces/IDolomiteOwner.sol";
-import { IDepositWithdrawalRouter } from "@dolomite-exchange/modules-base/contracts/routers/interfaces/IDepositWithdrawalRouter.sol";
-import { IDolomiteMarginAdmin } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteMarginAdmin.sol";
 import { OnlyDolomiteMargin } from "@dolomite-exchange/modules-base/contracts/helpers/OnlyDolomiteMargin.sol";
+import { IDolomiteRegistry } from "@dolomite-exchange/modules-base/contracts/interfaces/IDolomiteRegistry.sol";
+import { AccountActionLib } from "@dolomite-exchange/modules-base/contracts/lib/AccountActionLib.sol";
+import { IDolomiteMarginAdmin } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteMarginAdmin.sol"; // solhint-disable-line max-line-length
+import { IDolomiteStructs } from "@dolomite-exchange/modules-base/contracts/protocol/interfaces/IDolomiteStructs.sol";
+import { Require } from "@dolomite-exchange/modules-base/contracts/protocol/lib/Require.sol";
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import { Address } from "@openzeppelin/contracts/utils/Address.sol";
+import { IDolomiteOwner } from "./interfaces/IDolomiteOwner.sol";
 
 
 /**
@@ -41,28 +38,26 @@ import { SafeERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.s
  *
  * @notice  AdminClaimExcessTokens contract that enables an admin to claim excess tokens from the protocol
  */
-contract AdminClaimExcessTokens is Ownable, OnlyDolomiteMargin {
+contract AdminClaimExcessTokens is OnlyDolomiteMargin {
     using SafeERC20 for IERC20;
 
     bytes32 private constant _FILE = "AdminClaimExcessTokens";
 
-    IDepositWithdrawalRouter public immutable DEPOSIT_WITHDRAWAL_ROUTER;
+    IDolomiteRegistry public immutable DOLOMITE_REGISTRY;
 
     constructor(
-        address _gnosisSafe,
-        address _depositWithdrawalRouter,
+        address _dolomiteRegistry,
         address _dolomiteMargin
     ) OnlyDolomiteMargin(_dolomiteMargin) {
-        _transferOwnership(_gnosisSafe);
-
-        DEPOSIT_WITHDRAWAL_ROUTER = IDepositWithdrawalRouter(_depositWithdrawalRouter);
+        DOLOMITE_REGISTRY = IDolomiteRegistry(_dolomiteRegistry);
     }
 
-    function claimExcessTokens(address _token, address _recipient) external onlyOwner {
+    function claimExcessTokens(address _token, bool _depositIntoDolomite) external {
+        address treasury = DOLOMITE_REGISTRY.treasury();
         Require.that(
-            _recipient == address(this) || _recipient == DOLOMITE_MARGIN_OWNER(),
+            msg.sender == treasury,
             _FILE,
-            "Invalid recipient"
+            "Sender is not treasury"
         );
 
         uint256 marketId = DOLOMITE_MARGIN().getMarketIdByTokenAddress(_token);
@@ -71,38 +66,26 @@ contract AdminClaimExcessTokens is Ownable, OnlyDolomiteMargin {
             abi.encodeWithSelector(
                 IDolomiteMarginAdmin.ownerWithdrawExcessTokens.selector,
                 marketId,
-                _recipient
+                _depositIntoDolomite ? address(this) : treasury
             )
         );
 
-        uint256 balance = IERC20(_token).balanceOf(address(this));
-        if (_recipient == address(this)) {
-            IERC20(_token).safeTransfer(
-                owner(),
-                balance
+        if (_depositIntoDolomite) {
+            uint256 balance = IERC20(_token).balanceOf(address(this));
+            IERC20(_token).safeApprove(address(DOLOMITE_MARGIN()), balance);
+            AccountActionLib.deposit(
+                DOLOMITE_MARGIN(),
+                /* accountOwner = */ treasury,
+                /* fromAccount = */ address(this),
+                /* toAccountNumber = */ 0,
+                marketId,
+                IDolomiteStructs.AssetAmount({
+                    sign: true,
+                    denomination: IDolomiteStructs.AssetDenomination.Wei,
+                    ref: IDolomiteStructs.AssetReference.Delta,
+                    value: balance
+                })
             );
-        } else if (_recipient == DOLOMITE_MARGIN_OWNER()) {
-            IDolomiteOwner(DOLOMITE_MARGIN_OWNER()).submitTransactionAndExecute(
-                _token,
-                abi.encodeWithSelector(
-                    IERC20.approve.selector,
-                    address(DEPOSIT_WITHDRAWAL_ROUTER),
-                    balance
-                )
-            );
-            IDolomiteOwner(DOLOMITE_MARGIN_OWNER()).submitTransactionAndExecute(
-                address(DEPOSIT_WITHDRAWAL_ROUTER),
-                abi.encodeWithSelector(
-                    IDepositWithdrawalRouter.depositWei.selector,
-                    /* isolationModeMarketId */ 0,
-                    /* toAccountNumber */ 0,
-                    marketId,
-                    balance,
-                    /* eventFlag */ 0
-                )
-            );
-        } else {
-            revert("Invalid recipient");
         }
     }
 }
