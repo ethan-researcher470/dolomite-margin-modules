@@ -2,15 +2,12 @@ import { getAndCheckSpecificNetwork } from '@dolomite-exchange/modules-base/src/
 import { Network } from '@dolomite-exchange/modules-base/src/utils/no-deps-constants';
 import { getRealLatestBlockNumber } from '@dolomite-exchange/modules-base/test/utils';
 import { setupCoreProtocol } from '@dolomite-exchange/modules-base/test/utils/setup';
-import { parseEther } from 'ethers/lib/utils';
 import { doDryRunAndCheckDeployment, DryRunOutput, EncodedTransaction } from '../../../../utils/dry-run-utils';
 import {
-  encodeSetBorrowCapWithMagic,
-  encodeSetInterestSetter, encodeSetIsBorrowOnly,
+  encodeSetIsBorrowOnly,
   encodeSetIsCollateralOnly,
 } from '../../../../utils/encoding/dolomite-margin-core-encoder-utils';
 import getScriptName from '../../../../utils/get-script-name';
-import { checkBorrowCap, checkInterestSetter, checkIsCollateralOnly } from '../../../../utils/invariant-utils';
 
 /**
  * This script encodes the following transactions:
