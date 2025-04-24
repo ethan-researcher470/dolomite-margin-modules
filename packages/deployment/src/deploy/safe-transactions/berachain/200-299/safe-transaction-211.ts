@@ -11,7 +11,7 @@ const MINT_BURN_CCIP_POOL = '0xFd8008cC03c0963C6Da4d135f919C57e15696D92';
 
 /**
  * This script encodes the following transactions:
- * - Update the supply cap for srUSD and rUSD
+ * - Minters for DOLO for CCIP
  */
 async function main(): Promise<DryRunOutput<Network.Berachain>> {
   const network = await getAndCheckSpecificNetwork(Network.Berachain);
