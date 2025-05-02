@@ -24,10 +24,10 @@ import { IBaseClaim } from "./IBaseClaim.sol";
 
 
 /**
- * @title   IRegularAirdrop
+ * @title   IRollingClaims
  * @author  Dolomite
  *
- * @notice  Interface for DOLO regular airdrop contract
+ * @notice  Interface for rolling claims contract
  */
 interface IRollingClaims is IBaseClaim {
 
