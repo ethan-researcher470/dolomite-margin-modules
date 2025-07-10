@@ -28,6 +28,7 @@ import { IDolomiteMargin } from "../../protocol/interfaces/IDolomiteMargin.sol";
 import { IGenericTraderProxyV2 } from "../../proxies/interfaces/IGenericTraderProxyV2.sol";
 import { IIsolationModeTokenVaultV1WithFreezableAndPausable } from "../interfaces/IIsolationModeTokenVaultV1WithFreezableAndPausable.sol"; // solhint-disable-line max-line-length
 
+import "hardhat/console.sol";
 
 /**
  * @title   IsolationModeTokenVaultV1WithFreezableAndPausable
@@ -50,7 +51,7 @@ abstract contract IsolationModeTokenVaultV1WithFreezableAndPausable is
         virtual
         override (IsolationModeTokenVaultV1WithFreezable, IsolationModeTokenVaultV1WithPausable)
         _depositIntoVaultForDolomiteMarginFreezableValidator(_toAccountNumber)
-        _depositIntoVaultForDolomiteMarginPausableValidator(_toAccountNumber, _amountWei)
+        _depositIntoVaultForDolomiteMarginPausableValidator(_toAccountNumber, marketId())
     {
         IsolationModeTokenVaultV1._depositIntoVaultForDolomiteMargin(
             _toAccountNumber,
