@@ -33,9 +33,9 @@ interface IAdminRegistry {
     // ==================== Admin Functions ===================
     // ========================================================
 
-    function grantRole(bytes4 _selector, address _contract, address _account) external;
+    function grantPermission(bytes4 _selector, address _contract, address _account) external;
 
-    function revokeRole(bytes4 _selector, address _contract, address _account) external;
+    function revokePermission(bytes4 _selector, address _contract, address _account) external;
 
     // ========================================================
     // ==================== View Functions ====================

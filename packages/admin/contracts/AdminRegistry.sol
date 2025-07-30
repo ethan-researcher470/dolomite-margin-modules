@@ -48,7 +48,7 @@ contract AdminRegistry is AccessControl, OnlyDolomiteMargin, IAdminRegistry {
     // ========================= Admin Functions =========================
     // ===================================================================
 
-    function grantRole(
+    function grantPermission(
         bytes4 _selector,
         address _contract,
         address _account
@@ -56,7 +56,7 @@ contract AdminRegistry is AccessControl, OnlyDolomiteMargin, IAdminRegistry {
         _grantRole(role(_selector, _contract), _account);
     }
 
-    function revokeRole(
+    function revokePermission(
         bytes4 _selector,
         address _contract,
         address _account
