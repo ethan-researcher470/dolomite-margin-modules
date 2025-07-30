@@ -1,17 +1,22 @@
 import { getAndCheckSpecificNetwork } from '@dolomite-exchange/modules-base/src/utils/dolomite-utils';
-import { Network, ZERO_BI } from '@dolomite-exchange/modules-base/src/utils/no-deps-constants';
+import { Network } from '@dolomite-exchange/modules-base/src/utils/no-deps-constants';
 import { getRealLatestBlockNumber } from '@dolomite-exchange/modules-base/test/utils';
 import { setupCoreProtocol } from '@dolomite-exchange/modules-base/test/utils/setup';
+import { expect } from 'chai';
+import { BigNumber } from 'ethers';
+import {
+  LowerPercentage,
+  OptimalUtilizationRate,
+  UpperPercentage,
+} from '../../../../../../base/src/utils/constructors/dolomite';
 import { doDryRunAndCheckDeployment, DryRunOutput, EncodedTransaction } from '../../../../utils/dry-run-utils';
-import { prettyPrintEncodedDataWithTypeSafety } from '../../../../utils/encoding/base-encoder-utils';
+import { encodeModularInterestSetterParams } from '../../../../utils/encoding/interest-setter-encoder-utils';
 import getScriptName from '../../../../utils/get-script-name';
-import { deployContractAndSave } from 'packages/deployment/src/utils/deploy-utils';
-import { assertHardhatInvariant } from 'hardhat/internal/core/errors';
+import { checkInterestSetter } from '../../../../utils/invariant-utils';
 
 /**
  * This script encodes the following transactions:
- * - Remove pushed tokens from VeExternalVester and send to the DAO
- * - Upgrade the vester to V2
+ * - Adjust BERA interest rate model
  */
 async function main(): Promise<DryRunOutput<Network.Berachain>> {
   const network = await getAndCheckSpecificNetwork(Network.Berachain);
@@ -20,44 +25,15 @@ async function main(): Promise<DryRunOutput<Network.Berachain>> {
     blockNumber: await getRealLatestBlockNumber(true, network),
   });
 
-  const vesterV2Address = await deployContractAndSave(
-    'VeExternalVesterImplementationV2',
-    [
-      core.dolomiteMargin.address,
-      core.dolomiteRegistry.address,
-      await core.tokenomics.veExternalVester.PAIR_TOKEN(), // dolo
-      await core.tokenomics.veExternalVester.PAIR_MARKET_ID(),
-      await core.tokenomics.veExternalVester.PAYMENT_TOKEN(), // usdc
-      await core.tokenomics.veExternalVester.PAYMENT_MARKET_ID(),
-      await core.tokenomics.veExternalVester.REWARD_TOKEN(), // dolo
-      await core.tokenomics.veExternalVester.REWARD_MARKET_ID(),
-    ],
-    'VeExternalVesterImplementationV7',
-  )
-
-  const transactions: EncodedTransaction[] = [];
-  const preBal = await core.tokens.dolo.balanceOf(core.daoAddress!);
-  const pushedTokens = await core.tokenomics.veExternalVester.pushedTokens();
-
-  // Owner withdraws pushed tokens from the vester and sends to the DAO
-  // Upgrade the vester to V2
-  transactions.push(
-    await prettyPrintEncodedDataWithTypeSafety(
+  const transactions: EncodedTransaction[] = [
+    await encodeModularInterestSetterParams(
       core,
-      core.tokenomics,
-      'veExternalVester',
-      'ownerWithdrawRewardToken',
-      [core.daoAddress!, pushedTokens, true],
+      core.tokens.wbera,
+      LowerPercentage._50,
+      UpperPercentage._125,
+      OptimalUtilizationRate._75,
     ),
-    await prettyPrintEncodedDataWithTypeSafety(
-      core,
-      core.tokenomics,
-      'veExternalVesterProxy',
-      'upgradeTo',
-      [vesterV2Address],
-    ),
-    // @follow-up I am not sure how to encode a transaction for the DAO to approve DOLO to vester
-  );
+  ];
 
   return {
     core,
@@ -72,20 +48,7 @@ async function main(): Promise<DryRunOutput<Network.Berachain>> {
       },
     },
     scriptName: getScriptName(__filename),
-    invariants: async () => {
-      assertHardhatInvariant(
-        (await core.tokenomics.veExternalVester.pushedTokens()).eq(ZERO_BI),
-        "Pushed tokens should be 0"
-      );
-      assertHardhatInvariant(
-        (await core.tokenomics.veExternalVester.promisedTokens()).eq(await core.tokens.dolo.balanceOf(core.tokenomics.veExternalVester.address)),
-        "Promised tokens should be equal to dolo.balanceOf(vester)"
-      );
-      assertHardhatInvariant(
-        (await core.tokens.dolo.balanceOf(core.daoAddress!)).eq(preBal.add(pushedTokens)),
-        "Invalid DOLO balance for DAO"
-      );
-    },
+    invariants: async () => {},
   };
 }
 
