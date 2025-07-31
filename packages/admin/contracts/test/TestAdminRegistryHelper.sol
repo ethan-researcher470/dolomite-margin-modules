@@ -38,11 +38,11 @@ contract TestAdminRegistryHelper is AdminRegistryHelper {
     // ===================================================================
 
     constructor(
-        address _dolomiteRegistry
-    ) AdminRegistryHelper(_dolomiteRegistry) {
+        address _adminRegistry
+    ) AdminRegistryHelper(_adminRegistry) {
     }
 
-    function doSomething() external checkPermission(this.doSomething.selector) {
+    function doSomething() external checkPermission(this.doSomething.selector, msg.sender) {
         // Do something
     }
 }
