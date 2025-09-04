@@ -75,16 +75,21 @@ contract EnsoAggregatorTrader is AggregatorTraderBase {
             bytes memory orderData
         ) = abi.decode(_minAmountOutAndOrderData, (uint256, bytes));
 
-        (
-            IEnsoRouter.Token memory tokenIn,
-            bytes memory data
-        ) = abi.decode(orderData, (IEnsoRouter.Token, bytes));
-        tokenIn.data = abi.encode(_inputToken, _inputAmount);
+        (uint256 pointer, bytes memory fullData) = abi.decode(orderData, (uint256, bytes));
+        _overwriteInputAmount(_inputAmount, pointer, fullData);
 
-        ENSO_ROUTER.routeSingle(
-            tokenIn,
-            data
-        );
+        {
+            (
+                IEnsoRouter.Token memory tokenIn,
+                bytes memory data
+            ) = abi.decode(fullData, (IEnsoRouter.Token, bytes));
+            tokenIn.data = abi.encode(_inputToken, _inputAmount);
+
+            ENSO_ROUTER.routeSingle(
+                tokenIn,
+                data
+            );
+        }
         uint256 outputAmount = IERC20(_outputToken).balanceOf(address(this));
 
         Require.that(
@@ -96,7 +101,6 @@ contract EnsoAggregatorTrader is AggregatorTraderBase {
         );
 
         IERC20(_outputToken).safeApprove(_receiver, outputAmount);
-        revert('hello');
 
         return outputAmount;
     }
@@ -111,5 +115,20 @@ contract EnsoAggregatorTrader is AggregatorTraderBase {
     pure
     returns (uint256) {
         revert(string(abi.encodePacked(Require.stringifyTruncated(_FILE), ": getExchangeCost not implemented")));
+    }
+
+    function _overwriteInputAmount(
+        uint256 _inputAmount,
+        uint256 _pointer,
+        bytes memory _fullData
+    )
+    internal
+    pure {
+        _pointer += 32; // add 32 to skip the length
+        assembly {
+            // Overwrite the input amount at the specified pointer location
+            // _pointer is the offset from the start of the data (after the length field)
+            mstore(add(_fullData, _pointer), _inputAmount)
+        }
     }
 }
