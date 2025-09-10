@@ -30,7 +30,7 @@ pragma solidity ^0.8.9;
 interface IGLPRedemptionOperator {
 
     event UsdcRedemptionAmountSet(
-        address indexed user,
+        address indexed vault,
         uint256 indexed accountNumber,
         uint256 usdcRedemptionAmount
     );
